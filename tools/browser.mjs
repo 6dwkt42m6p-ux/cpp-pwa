@@ -20,3 +20,9 @@ export const BROWSER = {
   webkit: () => webkit.launch({ headless: true }),
   chromium: () => chromium.launch({ headless: true, executablePath: chromiumPfad() }),
 }
+
+/** Wie BROWSER, aber mit Profilordner: Gespeichertes überlebt das Schließen wie bei der installierten App. */
+export const DAUERHAFT = {
+  webkit: (ordner, o) => webkit.launchPersistentContext(ordner, { headless: true, ...o }),
+  chromium: (ordner, o) => chromium.launchPersistentContext(ordner, { headless: true, executablePath: chromiumPfad(), ...o }),
+}

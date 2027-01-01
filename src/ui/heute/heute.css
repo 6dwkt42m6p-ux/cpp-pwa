@@ -1,0 +1,25 @@
+/* Inhalt: Bereich „Heute“. Nur vorhandene Variablen aus ui.css. */
+.ct-teil-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.ct-balken { height: 6px; border-radius: 3px; background: var(--ct-soft); overflow: hidden; flex: none; }
+.ct-balken > span { display: block; height: 100%; border-radius: 3px; background: var(--ct-acc); transition: width .2s ease; }
+.ct-lernkarte { display: flex; flex-direction: column; gap: 12px; }
+.ct-vorne { font-size: 20px; line-height: 1.35; font-weight: 600; letter-spacing: -.01em; }
+.ct-hinten { border-top: 1px solid var(--ct-line); padding-top: 12px; }
+.ct-paar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.ct-teil { display: flex; gap: 12px; align-items: flex-start; }
+.ct-teil > div { min-width: 0; overflow-wrap: anywhere; }
+.ct-teil-name { font-weight: 600; }
+.ct-status {
+  flex: none; box-sizing: border-box; width: 24px; height: 24px; border-radius: 12px; border: 2px solid var(--ct-mut);
+  display: flex; align-items: center; justify-content: center;
+}
+.ct-status-erledigt { border-color: var(--ct-gut); background: var(--ct-gut); color: var(--ct-card); }
+.ct-status-vorgemerkt { border-color: var(--ct-acc); border-style: dashed; color: var(--ct-acc); }
+.ct-teil-stand { font-size: 14px; font-weight: 600; margin-top: 4px !important; }
+.ct-teil-stand-erledigt { color: var(--ct-gut); }
+.ct-teil-stand-vorgemerkt { color: var(--ct-acc); }
+
+.ct-fertig { align-items: stretch; text-align: center; }
+.ct-fertig .ct-status { align-self: center; }
+.ct-fuss { text-align: center; padding: 0 12px; }

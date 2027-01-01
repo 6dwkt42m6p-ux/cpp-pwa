@@ -41,7 +41,7 @@ async function pruefe(seite, wo) {
 
 try {
   if (!appUrl.endsWith('/cpp-pwa/')) befunde.push(`Basispfad falsch: ${appUrl}`)
-  for (const [name, starte] of Object.entries(BROWSER)) {
+  await Promise.all(Object.entries(BROWSER).map(async ([name, starte]) => { // beide Engines zugleich
     const browser = await starte()
     try {
       for (const [breite, hoehe] of GROESSEN) for (const thema of THEMEN) {
@@ -156,12 +156,49 @@ try {
           const neben = await seite.locator('.ct-feld').boundingBox()
           if (!neben || neben.x < breite / 2 || neben.y >= hoehe) befunde.push(`${variante}: Detailfeld steht nicht rechts daneben`)
         }
+        // „Heute“ und Profil in ihren Zuständen (T-040); steht am Ende, weil es den Lernstand verändert.
+        const bild = async (ansicht, unten = false) => {
+          await seite.locator('.ct-rolle').evaluate((r, u) => { r.scrollTop = u ? r.scrollHeight : 0 }, unten)
+          await pruefe(seite, `${variante} ${ansicht}`)
+          await seite.screenshot({ path: `bilder/${variante}-${ansicht}.png` })
+        }
+        const knopf = name => seite.getByRole('button', { name })
+        await seite.goto(`${appUrl}#/heute`)
+        await knopf('Zur Lektion').waitFor()
+        await bild('heute-ende', true)
+        await seite.evaluate(() => { // Lektion erledigt, Übung vorgemerkt: die Einheit schließt sich
+          const p = JSON.parse(localStorage.getItem('cpp_progress'))
+          const t = new Date().toISOString()
+          p.lessons[p.openUnit.lesson_id] = { completed: true, last_accessed: t, updatedAt: t }
+          if (p.openUnit.exercise_id) p.exercises[p.openUnit.exercise_id] = { passed: false, marked: true, updatedAt: t }
+          localStorage.setItem('cpp_progress', JSON.stringify(p))
+        })
+        await seite.reload()
+        await knopf('Nächste Einheit').waitFor()
+        await bild('heute-fertig')
+        await knopf('Nächste Einheit').click()
+        await knopf('Antwort aufdecken').waitFor()
+        await bild('heute-karte')
+        await knopf('Antwort aufdecken').click()
+        await knopf('Gewusst').first().waitFor()
+        await knopf('Gewusst').first().scrollIntoViewIfNeeded()
+        await seite.screenshot({ path: `bilder/${variante}-heute-aufgedeckt.png` })
+        await seite.goto(`${appUrl}#/profil`)
+        await knopf(/Einstufungstest starten/).click()
+        await bild('profil-test')
+        const fragen = await seite.locator('fieldset').all()
+        // Eine bleibt offen, damit der Hinweis zu Unbeantwortetem im Bild ist; ganz leer würde nicht ausgewertet.
+        for (const frage of fragen.length > 1 ? fragen.slice(1) : fragen) await frage.locator('input').first().check()
+        await bild('profil-test-ende', true)
+        await knopf('Auswerten').click()
+        await seite.getByRole('heading', { name: 'Dein Startpunkt' }).waitFor()
+        await seite.screenshot({ path: `bilder/${variante}-profil-startpunkt.png` })
         await kontext.close()
       }
     } finally {
       await browser.close()
     }
-  }
+  }))
 } finally {
   await gebaut.close()
   await dev.close()

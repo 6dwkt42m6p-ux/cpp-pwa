@@ -40,6 +40,7 @@ npm run dev                                   # http://localhost:5173, Bausteine
 npm run lint && npm test && npm run build     # Gate
 npm run bilder                                # headless WebKit + Chromium, 390 und 1440, Dunkel/Hell -> bilder/; prüft Layout und Basispfad
 CPP_PAKET=/pfad/content.json npm run bilder   # dasselbe mit echtem Inhaltspaket (nie ins Repo kopieren)
+npm run offline                               # Neustart ohne Netz in Chromium; WebKit headless nicht prüfbar, dort am iPhone
 npm run symbol                                # PNG-Symbole aus public/icons/icon.svg neu erzeugen
 ```
 

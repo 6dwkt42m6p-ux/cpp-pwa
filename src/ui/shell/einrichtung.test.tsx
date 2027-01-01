@@ -48,7 +48,7 @@ describe('Ersteinrichtung', () => {
   it('gutes Token lädt das Paket und wird gespeichert', async () => {
     const el = await zeige(<App />)
     await gibEin(el, ` ${TEST_TOKEN}\n`)
-    expect(haupt(el)).toContain('Deine Tageseinheit folgt')
+    expect(haupt(el)).toContain('Lektion A1')
     expect(getToken()).toBe(TEST_TOKEN)
   })
   it.each([[401, 'abgelaufen'], [404, 'keinen Zugriff'], [0, 'Keine Verbindung']])('Fehler %s hat einen eigenen Satz', async (status, satz) => {
@@ -71,7 +71,7 @@ describe('Ersteinrichtung', () => {
     const el = await zeige(<App />)
     expect(haupt(el)).toContain('Keine Verbindung')
     await klick(knopf(el, 'Erneut versuchen'))
-    expect(haupt(el)).toContain('Deine Tageseinheit folgt')
+    expect(haupt(el)).toContain('Lektion A1')
   })
 })
 
@@ -81,17 +81,17 @@ describe('Start mit gespeichertem Paket', () => {
   it('zeigt es sofort, während die Prüfung noch läuft', async () => {
     holen.mockReturnValue(new Promise(() => {}))
     const el = await zeige(<App />)
-    expect(haupt(el)).toContain('Deine Tageseinheit folgt')
+    expect(haupt(el)).toContain('Lektion A1')
     expect(holen).toHaveBeenCalledOnce()
   })
   it('ohne Netz still weiter, mit abgelaufenem Token sichtbarer Hinweis', async () => {
     holen.mockRejectedValue(new TypeError('x'))
     const a = await zeige(<App />)
-    expect(haupt(a)).toContain('Deine Tageseinheit folgt')
+    expect(haupt(a)).toContain('Lektion A1')
     expect(haupt(a)).not.toContain('Keine Verbindung')
     holen.mockResolvedValue(antwort('', 401))
     const b = await zeige(<App />)
-    expect(haupt(b)).toContain('Deine Tageseinheit folgt')
+    expect(haupt(b)).toContain('Lektion A1')
     expect(haupt(b)).toContain('abgelaufen')
   })
   it('Profil zeigt die Fassung, sucht neu und entfernt das Token nach Rückfrage', async () => {

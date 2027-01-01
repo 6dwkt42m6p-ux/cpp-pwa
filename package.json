@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "bilder": "node tools/bilder.mjs",
+    "offline": "node tools/offline.mjs",
     "symbol": "node tools/symbol.mjs"
   },
   "dependencies": {
