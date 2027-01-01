@@ -1,0 +1,157 @@
+// Inhalt: Lektion mit den Abschnitten Erklärung, Vergleich und Beispiel (nur vorhandene) samt Fußleiste.
+// Regeln: wie CppLearning/ui_learn.py; am iPhone läuft kein Code, die Ausgabe kommt aus dem Paket.
+
+import { useState } from 'react'
+import { neighbours, nextStep, type Step } from '../../lib/learningPath'
+import { completeLesson, reopenLesson } from '../../lib/progress'
+import type { Lesson, Progress } from '../../lib/types'
+import type { AppState } from '../../lib/useAppState'
+import Code, { type Sprache } from '../bausteine/Code'
+import Karte from '../bausteine/Karte'
+import Knopf from '../bausteine/Knopf'
+import Segment from '../bausteine/Segment'
+import { AB_BREIT, useMedia } from '../shell/useMedia'
+import { Fuss, Kurz, Lerntext, Weiter } from './teile'
+
+type Abschnitt = 'erklaerung' | 'vergleich' | 'beispiel'
+
+const NVCC = 'CUDA-Code erfordert den NVCC-Compiler und eine CUDA-GPU. Gezeigt als Referenz.'
+const EMULATION = 'Läuft in CPU-Emulation — Konzepte & Korrektheit ja, echte Parallelität/Performance nein.'
+
+function PythonHinweis({ lektion }: { lektion: Lesson }) {
+  return lektion.python?.note ? <p><strong>Python:</strong> <Kurz text={lektion.python.note} /></p> : null
+}
+
+function Erklaerung({ lektion, mitPython }: { lektion: Lesson; mitPython: boolean }) {
+  return (
+    <>
+      <Karte>
+        <Lerntext text={lektion.explanation} />
+        {mitPython && <PythonHinweis lektion={lektion} />}
+      </Karte>
+      {lektion.automotive_analogy && (
+        <Karte titel="Analogie aus dem Auto"><p><Kurz text={lektion.automotive_analogy} /></p></Karte>
+      )}
+      {lektion.memory_hierarchy && (
+        <Karte titel="CUDA Memory Hierarchy">
+          <dl className="ct-paare">
+            {Object.entries(lektion.memory_hierarchy).map(([name, info]) => (
+              <div key={name}><dt>{name}</dt><dd><Kurz text={info} /></dd></div>
+            ))}
+          </dl>
+        </Karte>
+      )}
+      {lektion.key_points.length > 0 && (
+        <Karte titel="Kernpunkte">
+          <ul className="ct-kernpunkte">{lektion.key_points.map((k, i) => <li key={i}><Kurz text={k} /></li>)}</ul>
+        </Karte>
+      )}
+    </>
+  )
+}
+
+function Vergleich({ lektion }: { lektion: Lesson }) {
+  const breit = useMedia(AB_BREIT)
+  const { c_vs_cpp: cvc, python, architecture_overview: ao } = lektion
+  const spalten: { wert: Sprache; text: string; code: string }[] = []
+  if (cvc) spalten.push({ wert: 'c', text: 'C', code: cvc.c_code }, { wert: 'cpp', text: 'C++', code: cvc.cpp_code })
+  if (python?.code) spalten.push({ wert: 'python', text: 'Python', code: python.code })
+  const [wahl, setWahl] = useState<Sprache>(spalten[0]?.wert ?? 'c')
+  const modern = cvc?.cpp_modern && (
+    <>
+      <h3>Noch modernere Variante</h3>
+      <Code code={cvc.cpp_modern} sprache="cpp" />
+    </>
+  )
+  return (
+    <>
+      {spalten.length > 0 && (
+        <Karte titel={spalten.map((s) => s.text).join(' / ')}>
+          {breit ? (
+            <>
+              <div className="ct-spalten">{spalten.map((s) => <Code key={s.wert} code={s.code} sprache={s.wert} />)}</div>
+              {modern}
+            </>
+          ) : (
+            <>
+              {spalten.length > 1 && <Segment label="Sprache" optionen={spalten} wert={wahl} onWahl={setWahl} />}
+              {spalten.filter((s) => s.wert === wahl).map((s) => <Code key={s.wert} code={s.code} sprache={s.wert} />)}
+              {wahl === 'cpp' && modern}
+            </>
+          )}
+          <PythonHinweis lektion={lektion} />
+        </Karte>
+      )}
+      {ao && (
+        <Karte titel="CPU vs. GPU">
+          <dl className="ct-paare">
+            <div><dt>CPU</dt><dd><Kurz text={ao.cpu} /></dd></div>
+            <div><dt>GPU</dt><dd><Kurz text={ao.gpu} /></dd></div>
+            <div><dt>Wann GPU?</dt><dd><Kurz text={ao.when_gpu} /></dd></div>
+          </dl>
+        </Karte>
+      )}
+    </>
+  )
+}
+
+function Beispiel({ code, ausgabe }: { code: string; ausgabe?: string | null }) {
+  const [auf, setAuf] = useState(false)
+  const nvcc = code.includes('CUDA Beispiel') || code.includes('benötigt NVCC')
+  const emuliert = !nvcc && (code.includes('__global__') || code.includes('<<<'))
+  const bekannt = !nvcc && ausgabe != null
+  return (
+    <Karte titel={bekannt ? 'Was gibt das aus?' : 'Beispiel'}>
+      {nvcc && <p className="ct-notiz">{NVCC}</p>}
+      {emuliert && <p className="ct-notiz">{EMULATION}</p>}
+      <Code code={code} sprache="cpp" />
+      {bekannt && (auf
+        ? <div aria-live="polite"><h3>Ausgabe</h3><pre className="ct-ausgabe" tabIndex={0}>{ausgabe || '(keine Ausgabe)'}</pre></div>
+        : <Knopf zweit onClick={() => setAuf(true)}>Ausgabe aufdecken</Knopf>)}
+    </Karte>
+  )
+}
+
+interface Props { lektion: Lesson; schritt: Step; pfad: readonly Step[]; p: Progress; update: AppState['update']; oeffne: (s: Step) => void }
+
+export default function Lektion({ lektion, schritt, pfad, p, update, oeffne }: Props) {
+  const [wahl, setWahl] = useState<Abschnitt>('erklaerung')
+  const abschnitte: { wert: Abschnitt; text: string }[] = [{ wert: 'erklaerung', text: 'Erklärung' }]
+  const vergleich = Boolean(lektion.c_vs_cpp || lektion.architecture_overview || lektion.python?.code)
+  if (vergleich) abschnitte.push({ wert: 'vergleich', text: 'Vergleich' })
+  if (lektion.runnable_example) abschnitte.push({ wert: 'beispiel', text: 'Beispiel' })
+
+  const fertig = Boolean(p.lessons[lektion.id]?.completed)
+  const zurueck = neighbours(pfad, schritt)[0]
+  const danach = nextStep(pfad, schritt)!
+
+  function abschliessen() {
+    const now = new Date()
+    update((x) => completeLesson(x, lektion.id, now))
+    oeffne(danach)
+  }
+
+  function zuruecknehmen() {
+    const now = new Date()
+    update((x) => reopenLesson(x, lektion.id, now))
+  }
+
+  return (
+    <>
+      {abschnitte.length > 1 && <Segment label="Abschnitt" optionen={abschnitte} wert={wahl} onWahl={setWahl} />}
+      {wahl === 'erklaerung' && <Erklaerung lektion={lektion} mitPython={!vergleich} />}
+      {wahl === 'vergleich' && <Vergleich lektion={lektion} />}
+      {wahl === 'beispiel' && <Beispiel code={lektion.runnable_example!} ausgabe={lektion.example_output} />}
+      <Fuss zurueck={zurueck} oeffne={oeffne} mehr={
+        <>
+          <p className="ct-m">Als Nächstes: {danach.title}</p>
+          {fertig
+            ? <button type="button" className="ct-lernen-link" onClick={zuruecknehmen}>Als nicht abgeschlossen markieren</button>
+            : <button type="button" className="ct-lernen-link" onClick={() => oeffne(danach)}>Überspringen</button>}
+        </>
+      }>
+        {fertig ? <Weiter onClick={() => oeffne(danach)} /> : <Weiter text="Abschließen & weiter" onClick={abschliessen} />}
+      </Fuss>
+    </>
+  )
+}

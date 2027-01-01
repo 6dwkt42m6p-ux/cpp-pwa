@@ -83,6 +83,53 @@ try {
         await seite.locator('.ct-rolle').evaluate(r => { r.scrollTop = r.scrollHeight })
         await seite.screenshot({ path: `bilder/${variante}-profil-ende.png` })
 
+        // Lernen: Übersicht, Lektion mit allen Abschnitten, Übung, Kapitelabschluss
+        const paketPfad = process.env.CPP_PAKET
+        const inhalt = paketPfad ? JSON.parse((await import('node:fs')).readFileSync(paketPfad, 'utf8')) : null
+        const kapitel = inhalt?.curriculum.find(c => c.lessons.some(l => l.c_vs_cpp && l.python?.code && l.example_output))
+        const lektion = kapitel?.lessons.find(l => l.c_vs_cpp && l.python?.code && l.example_output).id ?? 'l_11'
+        const uebung = inhalt?.exercises.find(e => e.python && e.hints.length > 1)?.id ?? 'u_1'
+        const drueck = name => seite.getByRole('button', { name }).first().click()
+        const foto = async (name) => {
+          await pruefe(seite, `${variante} lernen-${name}`)
+          await seite.screenshot({ path: `bilder/${variante}-lernen-${name}.png` })
+          await seite.locator('.ct-rolle').evaluate(r => { r.scrollTop = r.scrollHeight })
+          await seite.screenshot({ path: `bilder/${variante}-lernen-${name}-ende.png` })
+          const [fuss, leiste] = [await seite.locator('.ct-lernen-fuss').all(), await seite.locator('.ct-leiste').all()]
+          if (fuss.length && leiste.length) {
+            const [f, l] = [await fuss[0].boundingBox(), await leiste[0].boundingBox()]
+            if (f.y + f.height > l.y) befunde.push(`${variante} lernen-${name}: Fußleiste liegt unter dem Menü`)
+          }
+          await seite.locator('.ct-rolle').evaluate(r => { r.scrollTop = 0 })
+        }
+        const zeigeSchritt = async (detail) => {
+          await seite.goto(`${appUrl}#/lernen${detail ? `/${detail}` : ''}`)
+          await seite.locator(detail ? '.ct-lernen-schritt' : '.ct-kapitel').first().waitFor()
+        }
+        await zeigeSchritt('')
+        await foto('uebersicht')
+        await zeigeSchritt(`lesson:${lektion}`)
+        await foto('lektion')
+        await drueck('Vergleich')
+        await foto('vergleich')
+        await drueck('Beispiel')
+        await foto('beispiel-verdeckt')
+        await drueck('Ausgabe aufdecken')
+        await foto('beispiel-offen')
+        await zeigeSchritt(`exercise:${uebung}`)
+        await foto('uebung')
+        await drueck(/Tipp anzeigen/)
+        await drueck('Lösung anzeigen')
+        await drueck('Lösung zeigen')
+        await foto('uebung-loesung')
+        await drueck('Für den Mac vormerken & weiter')
+        await zeigeSchritt(`exercise:${uebung}`)
+        await foto('uebung-vorgemerkt')
+        await zeigeSchritt(`summary:${kapitel?.id ?? 'k_1'}`)
+        await foto('abschluss')
+        await zeigeSchritt('')
+        await foto('uebersicht-nachher')
+
         const symbole = await seite.evaluate(async () => {
           const manifest = document.querySelector('link[rel="manifest"]').href
           const wege = [...document.querySelectorAll('link[rel="apple-touch-icon"], link[rel="icon"]')].map(l => l.href)
