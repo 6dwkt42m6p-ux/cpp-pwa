@@ -1,10 +1,11 @@
-// Inhalt: Stand des Inhaltspakets und Verwaltung des Tokens.
+// Inhalt: Stand des Inhaltspakets und Verwaltung des Tokens (am Mac ohne Token).
 
 import { useState } from 'react'
 import Karte from '../bausteine/Karte'
 import Knopf from '../bausteine/Knopf'
 import Rueckfrage from '../bausteine/Rueckfrage'
 import TokenFormular from './TokenFormular'
+import { lokal } from '../../lib/lokal'
 import type { AppState } from '../../lib/useAppState'
 
 export default function InhalteKarte({ app }: { app: AppState }) {
@@ -26,20 +27,24 @@ export default function InhalteKarte({ app }: { app: AppState }) {
       {bundle && <p className="ct-m">Fassung {bundle.version.slice(0, 8)}</p>}
       {paketFehler && <p className="ct-fehler" role="alert">{paketFehler.message}</p>}
       {aktuell && !laedt && !paketFehler && <p className="ct-m" role="status">Die Inhalte sind auf dem neuesten Stand.</p>}
-      {hatToken && <Knopf zweit disabled={laedt} onClick={suche}>{laedt ? 'Wird geladen …' : 'Nach neuen Inhalten suchen'}</Knopf>}
+      {(hatToken || lokal) && <Knopf zweit disabled={laedt} onClick={suche}>{laedt ? 'Wird geladen …' : 'Nach neuen Inhalten suchen'}</Knopf>}
 
-      <h3>Token</h3>
-      <p className="ct-m">{hatToken ? 'Ein Token ist auf diesem Gerät gespeichert.' : 'Kein Token gespeichert. Ohne Token kommen keine neuen Inhalte.'}</p>
-      {!hatToken || ersetzen ? (
+      {!lokal && (
         <>
-          <TokenFormular app={app} onFertig={() => setErsetzen(false)} />
-          {ersetzen && <Knopf zweit onClick={() => setErsetzen(false)}>Abbrechen</Knopf>}
-        </>
-      ) : (
-        <>
-          <Knopf zweit onClick={() => setErsetzen(true)}>Token ersetzen</Knopf>
-          <Rueckfrage text="Token entfernen" ja="Ja, entfernen" onJa={app.tokenEntfernen}
-            frage="Token von diesem Gerät entfernen? Inhalte und Lernstand bleiben." />
+          <h3>Token</h3>
+          <p className="ct-m">{hatToken ? 'Ein Token ist auf diesem Gerät gespeichert.' : 'Kein Token gespeichert. Ohne Token kommen keine neuen Inhalte.'}</p>
+          {!hatToken || ersetzen ? (
+            <>
+              <TokenFormular app={app} onFertig={() => setErsetzen(false)} />
+              {ersetzen && <Knopf zweit onClick={() => setErsetzen(false)}>Abbrechen</Knopf>}
+            </>
+          ) : (
+            <>
+              <Knopf zweit onClick={() => setErsetzen(true)}>Token ersetzen</Knopf>
+              <Rueckfrage text="Token entfernen" ja="Ja, entfernen" onJa={app.tokenEntfernen}
+                frage="Token von diesem Gerät entfernen? Inhalte und Lernstand bleiben." />
+            </>
+          )}
         </>
       )}
     </Karte>

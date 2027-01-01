@@ -26,7 +26,7 @@ const KUENSTLICH = {
 }
 
 export const TOKEN = 'github_pat_KUENSTLICH'
-const paket = process.env.CPP_PAKET ? readFileSync(process.env.CPP_PAKET, 'utf8') : JSON.stringify(KUENSTLICH)
+export const paket = process.env.CPP_PAKET ? readFileSync(process.env.CPP_PAKET, 'utf8') : JSON.stringify(KUENSTLICH)
 const CORS = {
   'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, if-none-match', 'access-control-expose-headers': 'ETag',
 }

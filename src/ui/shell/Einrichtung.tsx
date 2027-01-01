@@ -1,13 +1,22 @@
-// Inhalt: Ersteinrichtung; steht in Heute und Lernen, solange kein Inhaltspaket da ist.
+// Inhalt: Ersteinrichtung; steht in Heute und Lernen, solange kein Inhaltspaket da ist. Am Mac ohne Token.
 
 import Karte from '../bausteine/Karte'
 import Knopf from '../bausteine/Knopf'
+import { lokal } from '../../lib/lokal'
 import TokenFormular from '../profil/TokenFormular'
 import type { AppState } from '../../lib/useAppState'
 
 export default function Einrichtung({ app }: { app: AppState }) {
   const { phase, paketFehler, hatToken, laedt } = app.status
   if (phase === 'laden') return <Karte><p role="status">Inhalte werden geladen …</p></Karte>
+  if (lokal) {
+    return (
+      <Karte titel="Inhalte fehlen noch">
+        {paketFehler && <p className="ct-fehler" role="alert">{paketFehler.message}</p>}
+        <Knopf disabled={laedt} onClick={() => { void app.neuLaden() }}>{laedt ? 'Wird geladen …' : 'Erneut versuchen'}</Knopf>
+      </Karte>
+    )
+  }
   return (
     <>
       {hatToken && (
