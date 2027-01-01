@@ -69,6 +69,13 @@ export function markExercise(p: Progress, id: string, marked: boolean, now: Date
   return { ...p, exercises: { ...p.exercises, [id]: { passed, marked, updatedAt: now.toISOString() } } }
 }
 
+/** Übung am Mac bestanden; die Vormerkung entfällt. */
+export function passExercise(p: Progress, id: string, now: Date): Progress {
+  const alt = p.exercises[id]
+  if (alt?.passed && !alt.marked) return p
+  return { ...p, exercises: { ...p.exercises, [id]: { passed: true, marked: false, updatedAt: now.toISOString() } } }
+}
+
 /** Eine heute schon beantwortete Karte bleibt unverändert. */
 export function answerCard(p: Progress, id: string, known: boolean, today: string, now: Date,
   regel: Kartenregel = kartenregel): Progress {

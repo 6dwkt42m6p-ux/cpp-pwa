@@ -1,9 +1,10 @@
 // Inhalt: Inhaltspaket aus dem privaten Repo holen, prüfen und in IndexedDB ablegen; Token verwalten.
 // Einstieg: loadCached, fetchBundle; Fehler sind PaketFehler mit Ursache und deutschem Satz.
-// Regeln: das Token steht nur im Authorization-Kopf, nie in URL, Log oder Meldung. Abgelegt wird erst nach bestandener Prüfung.
+// Regeln: Am Mac (lib/lokal.ts) kommt das Paket ohne Token vom lokalen Server. Sonst: das Token steht nur im Authorization-Kopf, nie in URL, Log oder Meldung. Abgelegt wird erst nach bestandener Prüfung.
 
 import type { Bundle } from './types'
 import { legeAb, liesWert } from './ablage'
+import { lokal } from './lokal'
 import { TOPICS } from './planner'
 import { bool, egal, eins, kennung, liste, nullbar, objekt, optional, text, verzeichnis, zahl, ganz } from './pruefen'
 
@@ -20,6 +21,7 @@ const SATZ = {
   limit: 'GitHub nimmt gerade keine weiteren Abrufe an. Versuche es in einer Stunde noch einmal.',
   server: 'GitHub antwortet gerade mit einem Fehler. Versuche es später noch einmal.',
   format: 'Das geladene Inhaltspaket ist beschädigt oder unvollständig. Es wurde nicht übernommen.',
+  lokal: 'Der lokale Server liefert die Inhalte nicht. Schließe die App ganz und öffne sie wieder.',
   version: 'Das Inhaltspaket braucht eine neuere Fassung der App. Schließe die App ganz und öffne sie wieder.',
 } as const
 export type PaketFehlerArt = keyof typeof SATZ
@@ -97,16 +99,20 @@ function statusFehler(r: Response): PaketFehler {
 /** Neueste Fassung; unverändert (304) kommt sie aus der Ablage. `nichtGespeichert` meldet, dass sie offline fehlen wird. */
 export async function fetchBundle(token: string, nichtGespeichert?: () => void): Promise<Bundle> {
   const alt = await liesAblage()
-  const headers: Record<string, string> = { Accept: 'application/vnd.github.raw+json', Authorization: `Bearer ${token}` }
+  const headers: Record<string, string> = lokal ? lokal.kopf()
+    : { Accept: 'application/vnd.github.raw+json', Authorization: `Bearer ${token}` }
   if (alt?.etag) headers['If-None-Match'] = alt.etag
   let r: Response, roh: string
   try {
     // no-store: private Inhalte nicht zusätzlich im HTTP-Cache, und 304 kommt bis hierher durch.
-    r = await fetch(QUELLE, { headers, cache: 'no-store', signal: AbortSignal.timeout(ZEITGRENZE_MS) })
+    r = await fetch(lokal ? '/api/content' : QUELLE, { headers, cache: 'no-store', signal: AbortSignal.timeout(ZEITGRENZE_MS) })
     if (r.status === 304 && alt) return alt.bundle
     if (!r.ok) throw statusFehler(r)
     roh = await r.text()
-  } catch (e) { throw e instanceof PaketFehler ? e : netzfehler(e) }
+  } catch (e) {
+    if (lokal) throw new PaketFehler('lokal')
+    throw e instanceof PaketFehler ? e : netzfehler(e)
+  }
 
   const bundle = pruefePaket(roh)
   try { await legeAb(ABLAGE, { roh, etag: r.headers.get('etag') }) } catch { nichtGespeichert?.() }

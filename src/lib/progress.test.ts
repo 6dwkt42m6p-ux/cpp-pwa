@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import {
+import { passExercise,
   emptyProgress, parseProgress, completeLesson, reopenLesson, visitLesson, markExercise, answerCard, setPlacement,
   setSettings, setOpenUnit, closeUnit, erledigteUebungen,
 } from './progress'
@@ -135,4 +135,16 @@ describe('parseProgress', () => {
   ]
   it.each(kaputt)('lehnt ab: %s', (_, x) => expect(() => parseProgress(JSON.stringify(x))).toThrow())
   it.each(['', '{', 'Hallo'])('lehnt Text ab, der kein JSON ist: %j', x => expect(() => parseProgress(x)).toThrow())
+})
+
+describe('passExercise', () => {
+  const jetzt = new Date('2027-01-02T08:00:00Z')
+  it('bucht bestanden und nimmt die Vormerkung weg', () => {
+    const p = passExercise(markExercise(emptyProgress(), 'u', true, new Date('2027-01-01T08:00:00Z')), 'u', jetzt)
+    expect(p.exercises.u).toEqual({ passed: true, marked: false, updatedAt: '2027-01-02T08:00:00.000Z' })
+  })
+  it('ändert nichts, wenn schon bestanden und nicht vorgemerkt', () => {
+    const p = passExercise(emptyProgress(), 'u', jetzt)
+    expect(passExercise(p, 'u', new Date('2027-01-03T08:00:00Z'))).toBe(p)
+  })
 })

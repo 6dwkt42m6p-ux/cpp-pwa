@@ -32,7 +32,8 @@ export default defineConfig({
           { src: 'icons/icon.svg', sizes: 'any', type: 'image/svg+xml' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,woff2}'] },
+      // mac-*: Editor und Ausführen gibt es nur am lokalen Server; das iPhone lädt und speichert sie nie.
+      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,woff2}'], globIgnores: ['**/mac-*.{js,css}'] },
     }),
   ],
 })

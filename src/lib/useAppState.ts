@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Bundle, Progress } from './types'
 import { clearToken, fetchBundle, getToken, loadCached, PaketFehler, setToken, tokenProblem } from './contentStore'
+import { lokal } from './lokal'
 import { oeffneLernstand, type Aenderung, type Lernstand, type Sicherung, type SpeicherProblem } from './progressStore'
 
 export interface AppStatus {
@@ -73,8 +74,8 @@ export function useAppState(): AppState {
   const neuLaden = useCallback(async () => {
     const token = getToken()
     setHatToken(token !== null)
-    if (!token) return false
-    const fehler = await hole(token)
+    if (!token && !lokal) return false // der Mac braucht keins
+    const fehler = await hole(token ?? '')
     if (fehler instanceof PaketFehler) setPaketFehler(fehler)
     return fehler === null
   }, [hole])
