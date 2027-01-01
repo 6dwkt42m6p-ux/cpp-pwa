@@ -11,17 +11,19 @@ import Interview from '../interview/Interview'
 import Fortschritt from '../fortschritt/Fortschritt'
 import Profil from '../profil/Profil'
 import Fehlergrenze from './Fehlergrenze'
+import Einrichtung from './Einrichtung'
+import Hinweise from './Hinweise'
 import { BEREICHE, unterzeile } from './bereiche'
 import { useRoute } from './useRoute'
 import { useMedia, AB_BREIT } from './useMedia'
 import { useDarstellung } from './useDarstellung'
+import { useAppState } from '../../lib/useAppState'
 import type { Bereich } from './route'
-import type { BereichProps } from './types'
+import type { BereichProps, PaketBereichProps } from './types'
 import './ui.css'
 
-const INHALT: Record<Bereich, ComponentType<BereichProps>> = {
-  heute: Heute, lernen: Lernen, interview: Interview, fortschritt: Fortschritt, profil: Profil,
-}
+const MIT_PAKET: Partial<Record<Bereich, ComponentType<PaketBereichProps>>> = { heute: Heute, lernen: Lernen }
+const OHNE_PAKET: Partial<Record<Bereich, ComponentType<BereichProps>>> = { interview: Interview, fortschritt: Fortschritt, profil: Profil }
 
 export default function App() {
   const { route, gehe, schliesse } = useRoute()
@@ -29,7 +31,10 @@ export default function App() {
   const breit = useMedia(AB_BREIT)
   const rolle = useRef<HTMLDivElement>(null)
   const { bereich, detail } = route
-  const Inhalt = INHALT[bereich]
+  const app = useAppState()
+  const MitPaket = MIT_PAKET[bereich]
+  const OhnePaket = OHNE_PAKET[bereich]
+  const props: BereichProps = { app, route, gehe, schliesse, darstellung, waehleDarstellung: waehle }
 
   // Jeder Schrittwechsel beginnt oben; auch schmal/breit ist die Seite anders aufgebaut (T-365).
   useEffect(() => { if (rolle.current) rolle.current.scrollTop = 0 }, [bereich, detail, breit])
@@ -70,8 +75,10 @@ export default function App() {
             </div>
           </header>
 
+          <Hinweise app={app} bereich={bereich} zumProfil={() => gehe({ bereich: 'profil' })} />
           <Fehlergrenze key={bereich}>
-            <Inhalt route={route} gehe={gehe} schliesse={schliesse} darstellung={darstellung} waehleDarstellung={waehle} />
+            {OhnePaket && <OhnePaket {...props} />}
+            {MitPaket && (app.bundle ? <MitPaket {...props} bundle={app.bundle} /> : <Einrichtung app={app} />)}
           </Fehlergrenze>
         </main>
       </div>
