@@ -1,0 +1,39 @@
+# C++ Trainer (PWA) — Claude Instructions
+
+React + TypeScript + Vite, installierbar, offline. Auslieferung: GitHub Pages unter `/cpp-pwa/` (`.github/workflows/deploy.yml`).
+Allgemeine Regeln: `../CLAUDE.md`. Konzept und Plan liegen unter `docs/` im Projekt `../CppLearning` (privat).
+
+## Das Repo ist öffentlich
+
+- Keine Lerninhalte, Namen, Arbeitgeber oder Zielfirmen in Code, Tests, Beispieltexten oder Commits. Testdaten sind künstlich.
+- Inhalte kommen zur Laufzeit aus einem privaten Repo; keine Zugangsschlüssel im Code oder Bundle.
+- Vor dem Veröffentlichen: `python3 ../CppLearning/tools/check_public.py .`
+- Git-Autor ist repo-lokal auf die noreply-Adresse gesetzt.
+
+## Aufbau
+
+- `src/lib/` Logik (`types.ts` Datenformen, `ansicht.ts` Darstellung); `src/ui/` zeigt nur an.
+- `src/ui/shell/` Rahmen (`App.tsx`, Route, `ui.css`), `src/ui/bausteine/` Karte, Knopf, Segment, Icon, Detailfeld, Kennzahl, Anteil, Code, Markdown.
+- `src/ui/{heute,lernen,interview,fortschritt,profil}/` je Bereich.
+- `muster.html` + `src/muster/`: Bausteine mit künstlichen Texten, nur Entwicklung, nicht im Build.
+- Herkunft des Looks: `../marathon-pwa/src/ui` (Kopie, kein gemeinsames Paket).
+
+## Regeln
+
+- Farben nur über CSS-Variablen in `ui.css`, Dunkel und Hell, Kontrast mindestens 4,5:1 (Test). Tippflächen mindestens 44 px. Oberfläche deutsch.
+- Datum als lokales `JJJJ-MM-TT`, `today` ist Parameter. Speicherschlüssel beginnen mit `cpp_` (alle PWAs teilen die Adresse).
+- `index.html` setzt die Darstellung vor dem ersten Bild und spiegelt `lib/ansicht.ts` (Test).
+- Pfade zu `public/` in `index.html` mit `%BASE_URL%`.
+- Logik test-first.
+
+## Befehle
+
+```bash
+export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
+npm run dev                                   # http://localhost:5173, Bausteine: /muster.html
+npm run lint && npm test && npm run build     # Gate
+npm run bilder                                # headless WebKit + Chromium, 390 und 1440, Dunkel/Hell -> bilder/; prüft Layout und Basispfad
+npm run symbol                                # PNG-Symbole aus public/icons/icon.svg neu erzeugen
+```
+
+Browser kommen aus dem vorhandenen Playwright-Cache (`playwright-core` exakt gepinnt, Chromium-Rückfall in `tools/browser.mjs`).
