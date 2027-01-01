@@ -6,6 +6,7 @@
 import { useEffect, useRef, type ComponentType } from 'react'
 import Icon from '../bausteine/Icon'
 import Heute from '../heute/Heute'
+import { useEinheitBuchen } from '../heute/useEinheitBuchen'
 import Lernen from '../lernen/Lernen'
 import Interview from '../interview/Interview'
 import Fortschritt from '../fortschritt/Fortschritt'
@@ -32,6 +33,7 @@ export default function App() {
   const rolle = useRef<HTMLDivElement>(null)
   const { bereich, detail } = route
   const app = useAppState()
+  useEinheitBuchen(app)
   const MitPaket = MIT_PAKET[bereich]
   const OhnePaket = OHNE_PAKET[bereich]
   const props: BereichProps = { app, route, gehe, schliesse, darstellung, waehleDarstellung: waehle }

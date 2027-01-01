@@ -1,0 +1,48 @@
+/* Inhalt: Schwerpunkt, Einstufungstest und Startpunkt. Nur vorhandene Variablen aus ui.css. */
+.ct-stapel { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: calc(12px + env(safe-area-inset-top)); }
+.ct-auswahl {
+  width: 100%; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 0 40px 0 14px; font-size: 16px; font-weight: 600;
+  -webkit-appearance: none; appearance: none; border: 0; border-radius: var(--ct-r-innen); color: var(--ct-ink);
+  /* Pfeil aus zwei Dreiecken, damit er der Textfarbe folgt */
+  background:
+    linear-gradient(45deg, transparent 50%, var(--ct-mut) 50%) right 20px center / 6px 6px no-repeat,
+    linear-gradient(135deg, var(--ct-mut) 50%, transparent 50%) right 14px center / 6px 6px no-repeat,
+    var(--ct-soft);
+}
+.ct-regler { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; }
+.ct-regler label { font-size: 15px; font-weight: 600; }
+.ct-regler output { font-variant-numeric: tabular-nums; font-weight: 700; }
+.ct-regler input {
+  grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; cursor: pointer;
+  -webkit-appearance: none; appearance: none; background: none;
+}
+/* Eigene Spur: die des Systems ist in WebKit dunkel kaum zu sehen. */
+.ct-regler input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--ct-line); }
+.ct-regler input::-moz-range-track { height: 6px; border-radius: 3px; background: var(--ct-line); }
+.ct-regler input::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border: 0; border-radius: 50%; background: var(--ct-acc);
+}
+.ct-regler input::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--ct-acc); }
+
+.ct-startpunkt { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ct-startpunkt li { display: flex; gap: 10px; }
+.ct-zeichen { flex: none; width: 18px; text-align: center; color: var(--ct-mut); }
+.ct-zeichen-gut { color: var(--ct-gut); }
+
+.ct-test { display: flex; flex-direction: column; gap: 12px; }
+.ct-test fieldset { border: 0; margin: 0; min-width: 0; gap: 8px; }
+.ct-nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ct-frage { font-weight: 600; overflow-wrap: anywhere; }
+.ct-option {
+  display: flex; align-items: center; gap: 12px; min-height: 48px; box-sizing: border-box; padding: 10px 14px; cursor: pointer;
+  border: 1px solid var(--ct-line); border-radius: var(--ct-r-innen); overflow-wrap: anywhere;
+}
+.ct-option:has(input:checked) { border-color: var(--ct-acc); background: var(--ct-accbg); }
+.ct-option input {
+  flex: none; box-sizing: border-box; width: 22px; height: 22px; margin: 0; -webkit-appearance: none; appearance: none;
+  border: 2px solid var(--ct-mut); border-radius: 50%; background: none;
+}
+.ct-option input:checked { border: 7px solid var(--ct-acc); }
+.ct-option span { min-width: 0; }
+/* Lange Kapitelnamen brechen im Knopf um. */
+.ct .ct-karte > :is(.ct-btn, .ct-btn2) { padding-block: 8px; line-height: 1.3; }
