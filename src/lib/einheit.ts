@@ -29,7 +29,9 @@ export function planeEinheit(p: Progress, bundle: Bundle, today: string): { unit
   if (!profile) return { unit: null }
   const sig = signatur(today, profile.id, p)
   const { curriculum, exercises, cards } = bundle
-  if (p.openUnit && JSON.stringify(p.openUnit.signature) === JSON.stringify(sig)) {
+  // Ein späterer Tag gilt auch: er stammt aus einem Fenster nach Mitternacht oder einer anderen Zeitzone.
+  const [tag, ...rest] = p.openUnit?.signature ?? ['']
+  if (p.openUnit && String(tag) >= today && JSON.stringify(rest) === JSON.stringify(sig.slice(1))) {
     const unit = restoreUnit(p.openUnit, curriculum, exercises, cards)
     if (unit) return { unit }
   }

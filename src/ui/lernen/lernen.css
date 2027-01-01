@@ -79,6 +79,6 @@
   display: flex; align-items: center; justify-content: center; background: var(--ct-soft); color: var(--ct-ink);
 }
 .ct .ct-lernen-haupt { flex: 1; min-width: 0; line-height: 1.25; }
-@media (min-width: 900px) { .ct-lernen-fuss { bottom: 16px; } }
+@media (min-width: 900px) { .ct-lernen-fuss { bottom: calc(16px + env(safe-area-inset-bottom)); } }
 /* Drei Spalten sind schmal: dort umbrechen statt abschneiden (wie wrap_lines in der Vorlage). */
 .ct-spalten pre { white-space: pre-wrap; overflow-wrap: anywhere; }

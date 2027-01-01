@@ -84,7 +84,7 @@ html[data-ct-theme='light'] .ct-statusleiste { background: #0D151A; }
 
 .ct-menue {
   flex: none; width: 200px; box-sizing: border-box; overflow-y: auto; border-radius: var(--ct-r);
-  margin: calc(10px + env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom)) 10px;
+  margin: calc(10px + env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   display: flex; flex-direction: column; gap: 4px; padding: 22px 10px 12px;
 }
 .ct-marke { padding: 0 12px 20px; }
@@ -96,7 +96,8 @@ html[data-ct-theme='light'] .ct-statusleiste { background: #0D151A; }
 @media (min-width: 900px) {
   .ct { flex-direction: row; }
   .ct-statusleiste { position: fixed; inset: 0 0 auto 0; z-index: 5; }
-  .ct-seite { margin: 0; max-width: 784px; padding: 28px 32px 40px; gap: 18px; }
+  .ct-seite { margin: 0; max-width: 784px; gap: 18px;
+    padding: 28px calc(32px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) 32px; }
   .ct-seite:has(.ct-platz:not(:empty)) { max-width: 1240px; }
   .ct-kopf { padding: env(safe-area-inset-top) 0 0; }
 }
