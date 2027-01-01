@@ -6,3 +6,4 @@ bilder
 .env
 .env.*
 .DS_Store
+.worktrees/

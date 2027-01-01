@@ -5,12 +5,12 @@ export type Topic = 'grundlagen' | 'cpp' | 'architektur' | 'cuda' | 'adas' | 'in
 export interface Lesson { id: string; title: string; topic: Topic; level: number; explanation: string; key_points: string[]
   automotive_analogy?: string; c_vs_cpp?: { c_code: string; cpp_code: string }; python?: { code: string; note: string }
   runnable_example?: string | null; example_output?: string | null
-  architecture_overview?: unknown; memory_hierarchy?: unknown }   // genaue Form: T-035 dokumentiert sie im Bundle-Test
+  architecture_overview?: { cpu: string; gpu: string; when_gpu: string }; memory_hierarchy?: Record<string, string> }
 export interface Chapter { id: string; chapter: number; label?: string; title: string; subtitle?: string; description?: string
   estimated_minutes?: number; topic: Topic; level: number; core?: boolean; lessons: Lesson[] }
 export interface Exercise { id: string; chapter_id: string; lesson_id?: string; title: string; description: string; topic: Topic
   level: number; difficulty: number; runner?: 'gpp' | 'cuda_emu' | 'python'; starter_code: string; solution: string; hints: string[]
-  expected_output?: string; learning_goal?: string; python?: { starter_code: string; solution: string; hints: string[] } }
+  expected_output?: string; expected_output_partial?: string; time_limit_min?: number; learning_goal?: string; python?: { starter_code: string; solution: string; hints: string[] } }
 export interface Card { id: string; lesson_id?: string; front: string; back: string; topic: Topic; level: number }
 export interface Profile { id: string; label: string; description: string; focus: Topic[]; weights: Record<Topic, number>; target_level: Record<Topic, number> }
 export interface PlacementQuestion { id: string; topic: Topic; level: number; question: string; options: string[]; answer_index: number; explanation: string }
