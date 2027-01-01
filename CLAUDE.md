@@ -25,6 +25,8 @@ Allgemeine Regeln: `../CLAUDE.md`. Konzept und Plan liegen unter `docs/` im Proj
 - `index.html` setzt die Darstellung vor dem ersten Bild und spiegelt `lib/ansicht.ts` (Test).
 - Pfade zu `public/` in `index.html` mit `%BASE_URL%`.
 - Logik test-first.
+- `lib/planner.ts` und `lib/learningPath.ts` folgen den Python-Modulen in `../CppLearning` (Referenz). Änderung dort zuerst, dann
+  `python3 ../CppLearning/tools/gen_logic_fixtures.py --out src/lib/fixtures/logik.json`; die Datei nie von Hand ändern.
 
 ## Befehle
 
