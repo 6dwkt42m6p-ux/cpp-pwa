@@ -1,8 +1,9 @@
 // Inhalt: Lektion mit den Abschnitten Erklärung, Vergleich und Beispiel (nur vorhandene) samt Fußleiste.
-// Regeln: wie CppLearning/ui_learn.py; am iPhone läuft kein Code, die Ausgabe kommt aus dem Paket.
+// Regeln: wie CppLearning/ui_learn.py; am iPhone läuft kein Code, die Ausgabe kommt aus dem Paket. Am Mac änderbar (ui/mac).
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { neighbours, nextStep, type Step } from '../../lib/learningPath'
+import { lokal } from '../../lib/lokal'
 import { completeLesson, reopenLesson } from '../../lib/progress'
 import type { Lesson, Progress } from '../../lib/types'
 import type { AppState } from '../../lib/useAppState'
@@ -10,6 +11,7 @@ import Code, { type Sprache } from '../bausteine/Code'
 import Karte from '../bausteine/Karte'
 import Knopf from '../bausteine/Knopf'
 import Segment from '../bausteine/Segment'
+import { MacBeispiel } from '../mac/lazy'
 import { AB_BREIT, useMedia } from '../shell/useMedia'
 import { Fuss, Kurz, Lerntext, Weiter } from './teile'
 
@@ -95,18 +97,42 @@ function Vergleich({ lektion }: { lektion: Lesson }) {
   )
 }
 
-function Beispiel({ code, ausgabe }: { code: string; ausgabe?: string | null }) {
+const SPRACHE_KEY = 'cpp_code_sprache'
+
+function gemerktePython(): boolean {
+  try { return localStorage.getItem(SPRACHE_KEY) === 'python' } catch { return false }
+}
+
+function Beispiel({ id, code: cppCode, python, ausgabe }: { id: string; code: string; python?: string; ausgabe?: string | null }) {
   const [auf, setAuf] = useState(false)
-  const nvcc = code.includes('CUDA Beispiel') || code.includes('benötigt NVCC')
-  const emuliert = !nvcc && (code.includes('__global__') || code.includes('<<<'))
-  const bekannt = !nvcc && ausgabe != null
+  const [py, setPy] = useState(gemerktePython)
+  // Python gibt es hier nur am Mac: die vorab berechnete Ausgabe gehört zum C++-Code.
+  const alsPython = Boolean(lokal && python && py)
+  const code = alsPython ? python! : cppCode
+  const nvcc = !alsPython && (code.includes('CUDA Beispiel') || code.includes('benötigt NVCC'))
+  const emuliert = !alsPython && !nvcc && (code.includes('__global__') || code.includes('<<<'))
+  const bekannt = !alsPython && !nvcc && ausgabe != null
+  function waehle(s: 'cpp' | 'python') {
+    setPy(s === 'python')
+    try { localStorage.setItem(SPRACHE_KEY, s) } catch { /* nur eine Vorliebe */ }
+  }
   return (
     <Karte titel={bekannt ? 'Was gibt das aus?' : 'Beispiel'}>
+      {lokal && python && (
+        <Segment label="Sprache" wert={alsPython ? 'python' : 'cpp'} onWahl={waehle}
+          optionen={[{ wert: 'cpp', text: 'C++' }, { wert: 'python', text: 'Python' }]} />
+      )}
       {nvcc && <p className="ct-notiz">{NVCC}</p>}
       {emuliert && <p className="ct-notiz">{EMULATION}</p>}
-      <Code code={code} sprache="cpp" />
+      {lokal && !nvcc
+        ? (
+          <Suspense fallback={<p role="status">Editor wird geladen …</p>}>
+            <MacBeispiel key={`${alsPython} ${code}`} id={id} original={code} lang={alsPython ? 'python' : 'cpp'} />
+          </Suspense>
+        )
+        : <Code code={code} sprache="cpp" />}
       {bekannt && (auf
-        ? <div aria-live="polite"><h3>Ausgabe</h3><pre className="ct-ausgabe" tabIndex={0}>{ausgabe || '(keine Ausgabe)'}</pre></div>
+        ? <div aria-live="polite"><h3>{lokal ? 'Ausgabe des ursprünglichen Beispiels' : 'Ausgabe'}</h3><pre className="ct-ausgabe" tabIndex={0}>{ausgabe || '(keine Ausgabe)'}</pre></div>
         : <Knopf zweit onClick={() => setAuf(true)}>Ausgabe aufdecken</Knopf>)}
     </Karte>
   )
@@ -141,7 +167,9 @@ export default function Lektion({ lektion, schritt, pfad, p, update, oeffne }: P
       {abschnitte.length > 1 && <Segment label="Abschnitt" optionen={abschnitte} wert={wahl} onWahl={setWahl} />}
       {wahl === 'erklaerung' && <Erklaerung lektion={lektion} mitPython={!vergleich} />}
       {wahl === 'vergleich' && <Vergleich lektion={lektion} />}
-      {wahl === 'beispiel' && <Beispiel code={lektion.runnable_example!} ausgabe={lektion.example_output} />}
+      {wahl === 'beispiel' && (
+        <Beispiel id={lektion.id} code={lektion.runnable_example!} python={lektion.python?.code} ausgabe={lektion.example_output} />
+      )}
       <Fuss zurueck={zurueck} oeffne={oeffne} mehr={
         <>
           <p className="ct-m">Als Nächstes: {danach.title}</p>

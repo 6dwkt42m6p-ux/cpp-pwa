@@ -4,7 +4,8 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { baueAbgleich, type Abgleich, type AbgleichStand } from './abgleich'
 import { getToken } from './contentStore'
-import { githubGegenstelle, macGegenstelle, macSchluessel } from './gegenstelle'
+import { githubGegenstelle, macGegenstelle } from './gegenstelle'
+import { macSchluessel } from './lokal'
 import type { Lernstand } from './progressStore'
 
 export interface AbgleichAnsicht {

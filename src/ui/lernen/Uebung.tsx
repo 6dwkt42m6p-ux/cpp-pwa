@@ -1,8 +1,9 @@
-// Inhalt: Übung zum Lesen am iPhone: Aufgabe, Starter-Code, Tipps einzeln, Lösung nach Rückfrage, Vormerken.
-// Regeln: Hier wird kein Code ausgeführt und nichts als bestanden gebucht.
+// Inhalt: Übung: Aufgabe, Tipps einzeln, Lösung nach Rückfrage. Am iPhone Starter-Code und Vormerken, am Mac Editor (ui/mac).
+// Regeln: Am iPhone wird kein Code ausgeführt und nichts als bestanden gebucht.
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { neighbours, nextStep, type Step } from '../../lib/learningPath'
+import { lokal } from '../../lib/lokal'
 import { markExercise } from '../../lib/progress'
 import type { Exercise, Progress } from '../../lib/types'
 import type { AppState } from '../../lib/useAppState'
@@ -11,6 +12,7 @@ import Karte from '../bausteine/Karte'
 import Knopf from '../bausteine/Knopf'
 import Rueckfrage from '../bausteine/Rueckfrage'
 import Segment from '../bausteine/Segment'
+import { MacArbeit } from '../mac/lazy'
 import { Fuss, Lerntext, Weiter } from './teile'
 import { schrittStand } from './pfad'
 
@@ -51,25 +53,24 @@ export default function Uebung({ uebung, kapitel, schritt, pfad, p, update, oeff
 
   const anzahl = variante.hints.length
 
-  return (
-    <>
-      <Karte>
-        <p className="ct-m">
-          {[STUFE[uebung.difficulty], `Kapitel ${kapitel}`, uebung.learning_goal && `Ziel: ${uebung.learning_goal}`].filter(Boolean).join(' · ')}
-        </p>
-        <Lerntext text={uebung.description} />
-        {uebung.runner === 'cuda_emu' && (
-          <p className="ct-notiz">Läuft in CPU-Emulation — Konzepte & Korrektheit ja, echte Parallelität/Performance nein.</p>
-        )}
-        <p className="ct-notiz">Schreiben und Ausführen geht am Mac.</p>
-      </Karte>
-      {uebung.python && (
-        <Segment label="Sprache" wert={sprache} onWahl={waehle}
-          optionen={[{ wert: 'cpp', text: 'C++' }, { wert: 'python', text: 'Python' }]} />
+  const aufgabe = (
+    <Karte>
+      <p className="ct-m">
+        {[STUFE[uebung.difficulty], `Kapitel ${kapitel}`, uebung.learning_goal && `Ziel: ${uebung.learning_goal}`].filter(Boolean).join(' · ')}
+      </p>
+      <Lerntext text={uebung.description} />
+      {uebung.runner === 'cuda_emu' && (
+        <p className="ct-notiz">Läuft in CPU-Emulation — Konzepte & Korrektheit ja, echte Parallelität/Performance nein.</p>
       )}
-      <Karte titel="Starter-Code">
-        <Code code={variante.starter_code} sprache={sprache} />
-      </Karte>
+      {!lokal && <p className="ct-notiz">Schreiben und Ausführen geht am Mac.</p>}
+    </Karte>
+  )
+  const sprachwahl = uebung.python && (
+    <Segment label="Sprache" wert={sprache} onWahl={waehle}
+      optionen={[{ wert: 'cpp', text: 'C++' }, { wert: 'python', text: 'Python' }]} />
+  )
+  const hilfen = (
+    <>
       {anzahl > 0 && (
         <Karte titel="Tipps">
           {variante.hints.slice(0, tipps).map((tipp, i) => (
@@ -88,6 +89,30 @@ export default function Uebung({ uebung, kapitel, schritt, pfad, p, update, oeff
           : <Rueckfrage text="Lösung anzeigen" frage="Erst selbst überlegen lohnt sich. Lösung trotzdem zeigen?"
               ja="Lösung zeigen" onJa={() => setLoesung(true)} />}
       </Karte>
+    </>
+  )
+
+  return (
+    <>
+      {lokal ? (
+        <div className="ct-uebung-mac">
+          <div className="ct-uebung-spalte">{aufgabe}{sprachwahl}{hilfen}</div>
+          <div className="ct-uebung-spalte ct-uebung-editor">
+            <Suspense fallback={<Karte><p role="status">Editor wird geladen …</p></Karte>}>
+              <MacArbeit key={`${sprache} ${variante.starter_code}`} uebung={uebung} lang={sprache} starter={variante.starter_code} update={update} />
+            </Suspense>
+          </div>
+        </div>
+      ) : (
+        <>
+          {aufgabe}
+          {sprachwahl}
+          <Karte titel="Starter-Code">
+            <Code code={variante.starter_code} sprache={sprache} />
+          </Karte>
+          {hilfen}
+        </>
+      )}
       <Fuss zurueck={zurueck} oeffne={oeffne} mehr={
         <>
           {stand === 'fertig' && <p className="ct-marke-stand ct-gut">✓ Bestanden</p>}
@@ -98,14 +123,15 @@ export default function Uebung({ uebung, kapitel, schritt, pfad, p, update, oeff
             </>
           )}
           <p className="ct-m">Als Nächstes: {danach.title}</p>
-          {stand !== 'fertig' && stand !== 'vorgemerkt' && (
+          {stand !== 'fertig' && (lokal || stand !== 'vorgemerkt') && (
             <button type="button" className="ct-lernen-link" onClick={() => oeffne(danach)}>Überspringen</button>
           )}
         </>
       }>
-        {stand === 'fertig' || stand === 'vorgemerkt'
-          ? <Weiter onClick={() => oeffne(danach)} />
-          : <Weiter text="Für den Mac vormerken & weiter" onClick={() => merke(true)} />}
+        {lokal ? stand === 'fertig' && <Weiter onClick={() => oeffne(danach)} />
+          : stand === 'fertig' || stand === 'vorgemerkt'
+            ? <Weiter onClick={() => oeffne(danach)} />
+            : <Weiter text="Für den Mac vormerken & weiter" onClick={() => merke(true)} />}
       </Fuss>
     </>
   )

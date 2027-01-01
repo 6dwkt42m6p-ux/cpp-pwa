@@ -1,9 +1,11 @@
 // `npm run bilder`: baut wie in Actions (Basispfad /cpp-pwa/), fotografiert headless nach bilder/ und prüft dabei
 // Basispfad, Symbole, Konsolenfehler, Einrichtung samt erneutem Start und dass die Seite nie waagerecht scrollt.
+// Dazu der Mac-Betrieb (bilder_mac.mjs) und der Beleg, dass der Editor nicht ins Offline-Paket kommt.
 // Exitcode 1 bei Befund. Mit echtem Inhaltspaket: CPP_PAKET=/pfad/content.json npm run bilder
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fotografiereMac } from './bilder_mac.mjs'
 import { BROWSER } from './browser.mjs'
 import { stellePaketBereit, TOKEN } from './paket.mjs'
 
@@ -18,6 +20,8 @@ const aus = mkdtempSync(join(tmpdir(), 'cpp-pwa-bilder-'))
 rmSync('bilder', { recursive: true, force: true })
 mkdirSync('bilder')
 await build({ logLevel: 'warn', build: { outDir: aus, emptyOutDir: true } })
+const ausMac = mkdtempSync(join(tmpdir(), 'cpp-pwa-mac-'))
+await build({ logLevel: 'warn', base: '/', build: { outDir: ausMac, emptyOutDir: true } })
 const gebaut = await preview({ logLevel: 'warn', build: { outDir: aus }, preview: { port: 4317 } })
 const dev = await createServer({ logLevel: 'warn', server: { port: 5317 } })
 await dev.listen()
@@ -25,6 +29,7 @@ await dev.listen()
 const appUrl = gebaut.resolvedUrls.local[0]
 const musterUrl = `${dev.resolvedUrls.local[0]}muster.html`
 const befunde = []
+if (/mac-[\w-]+\.(js|css)/.test(readFileSync(join(aus, 'sw.js'), 'utf8'))) befunde.push('Editor-Teile stehen im Offline-Paket')
 
 async function pruefe(seite, wo) {
   const mass = await seite.evaluate(() => {
@@ -41,6 +46,7 @@ async function pruefe(seite, wo) {
 
 try {
   if (!appUrl.endsWith('/cpp-pwa/')) befunde.push(`Basispfad falsch: ${appUrl}`)
+  const mac = fotografiereMac({ web: ausMac, befunde }).catch(e => { befunde.push(`mac: ${e.message}`) })
   await Promise.all(Object.entries(BROWSER).map(async ([name, starte]) => { // beide Engines zugleich
     const browser = await starte()
     try {
@@ -49,6 +55,7 @@ try {
         const abrufe = []
         const fern = {}
         await stellePaketBereit(kontext, abrufe, fern)
+        kontext.on('request', r => { if (/\/assets\/mac-/.test(r.url())) befunde.push(`${name}-${breite}: iPhone-Betrieb lädt den Editor`) })
         await kontext.addInitScript(t => localStorage.setItem('cpp_darstellung', t), thema)
         const seite = await kontext.newPage()
         const variante = `${name}-${breite}-${thema}`
@@ -87,7 +94,7 @@ try {
 
         // Lernen: Übersicht, Lektion mit allen Abschnitten, Übung, Kapitelabschluss
         const paketPfad = process.env.CPP_PAKET
-        const inhalt = paketPfad ? JSON.parse((await import('node:fs')).readFileSync(paketPfad, 'utf8')) : null
+        const inhalt = paketPfad ? JSON.parse(readFileSync(paketPfad, 'utf8')) : null
         const kapitel = inhalt?.curriculum.find(c => c.lessons.some(l => l.c_vs_cpp && l.python?.code && l.example_output))
         const lektion = kapitel?.lessons.find(l => l.c_vs_cpp && l.python?.code && l.example_output).id ?? 'l_11'
         const uebung = inhalt?.exercises.find(e => e.python && e.hints.length > 1)?.id ?? 'u_1'
@@ -235,10 +242,12 @@ try {
       await browser.close()
     }
   }))
+  await mac
 } finally {
   await gebaut.close()
   await dev.close()
   rmSync(aus, { recursive: true, force: true })
+  rmSync(ausMac, { recursive: true, force: true })
 }
 
 if (befunde.length) {

@@ -18,6 +18,9 @@ Allgemeine Regeln: `../CLAUDE.md`. Konzept und Plan liegen unter `docs/` im Proj
 - `src/lib/` Abgleich: `merge.ts` (je Eintrag), `gegenstelle.ts` (GitHub `progress.json`, Datei am Mac), `abgleich.ts` (Ablauf, Auslöser), `useAbgleich.ts`.
 - `src/ui/shell/` Rahmen (`App.tsx`, Route, `ui.css`), `src/ui/bausteine/` Karte, Knopf, Segment, Icon, Detailfeld, Kennzahl, Anteil, Code, Markdown.
 - `src/ui/{heute,lernen,interview,fortschritt,profil}/` je Bereich.
+- **Mac-Betrieb:** dieselbe gebaute App aus `../CppLearning/local_server.py`, erkannt an `<meta name="cpp-lokal">` (`lib/lokal.ts`; ohne Meta `lokal === null`).
+  Dann Inhalte ohne Token, Editor (CodeMirror) und Ausführen in Übung und Beispiel, „Vorgemerkt“ in „Heute“. Alles Mac-Eigene mit Gewicht liegt in `ui/mac/`
+  und wird nur über `ui/mac/lazy.ts` geladen: Das Stück `mac-*` steht nicht im Offline-Paket (`vite.config.ts`, `npm run bilder` prüft es).
 - `muster.html` + `src/muster/`: Bausteine mit künstlichen Texten, nur Entwicklung, nicht im Build.
 - Herkunft des Looks: `../marathon-pwa/src/ui` (Kopie, kein gemeinsames Paket).
 
@@ -41,6 +44,8 @@ export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
 npm run dev                                   # http://localhost:5173, Bausteine: /muster.html
 npm run lint && npm test && npm run build     # Gate
 npm run bilder                                # headless WebKit + Chromium, 390 und 1440, Dunkel/Hell -> bilder/; prüft Layout und Basispfad
+                                              # dazu mac-*.png (WebKit, 1440 und 1000) samt Editor-Tastatur gegen die Attrappe
+npm run build && node tools/lokal_attrappe.mjs --web dist   # Mac-Betrieb ansehen (Port 8533; führt nichts aus, Merkwörter im Code)
 CPP_PAKET=/pfad/content.json npm run bilder   # dasselbe mit echtem Inhaltspaket (nie ins Repo kopieren)
 npm run offline                               # Neustart ohne Netz in Chromium; WebKit headless nicht prüfbar, dort am iPhone
 npm run symbol                                # PNG-Symbole aus public/icons/icon.svg neu erzeugen

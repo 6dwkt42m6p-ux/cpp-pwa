@@ -118,10 +118,6 @@ export function githubGegenstelle(token: () => string | null): Gegenstelle {
 
 // ── Datei am Mac ─────────────────────────────────────────────────────────────
 
-/** Schlüssel des lokalen Servers; null am iPhone und im Netz. */
-export const macSchluessel = (): string | null =>
-  document.querySelector<HTMLMetaElement>('meta[name="cpp-lokal"]')?.content || null
-
 export function macGegenstelle(schluessel: string): Gegenstelle {
   const frage = (o: RequestInit = {}) => ruf(DATEI, { ...o, headers: { 'X-Cpp-Key': schluessel, ...o.headers } }, true)
   const fehler = (r: Response) => new GegenstellenFehler(
@@ -143,7 +139,8 @@ export function macGegenstelle(schluessel: string): Gegenstelle {
         method: 'PUT', body: inhalt,
         headers: { 'Content-Type': 'application/json', ...(alt === null ? { 'If-None-Match': '*' } : { 'If-Match': alt }) },
       })
-      if (!r.ok) throw fehler(r)
+      // 500 beim Schreiben: Platte voll oder gesperrt. Beschädigtes wäre schon beim Lesen aufgefallen.
+      if (!r.ok) throw r.status === 500 ? new GegenstellenFehler('server', { mac: true }) : fehler(r)
       return marke(r)
     },
   }

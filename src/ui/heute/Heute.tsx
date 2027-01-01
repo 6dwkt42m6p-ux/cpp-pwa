@@ -1,14 +1,16 @@
 // Inhalt: Bereich „Heute“: die Tageseinheit aus Karten, Lektion und Übung (Vorlage: ui_today.py).
 // Regeln: nie beim Rendern speichern; Bauen, Halten und Buchen liegen in lib/einheit.ts.
 
-import { useEffect, type ReactNode } from 'react'
+import { Suspense, useEffect, type ReactNode } from 'react'
 import Icon from '../bausteine/Icon'
 import Karte from '../bausteine/Karte'
 import Knopf from '../bausteine/Knopf'
 import Markdown from '../bausteine/Markdown'
 import { bucheFertige, halteEinheit, kartentext, offeneKarten, planeEinheit } from '../../lib/einheit'
+import { lokal } from '../../lib/lokal'
 import { setOpenUnit } from '../../lib/progress'
 import type { PaketBereichProps } from '../shell/types'
+import { MacVorgemerkt } from '../mac/lazy'
 import KartenKarte from './KartenKarte'
 import { GRUND, THEMA } from './texte'
 import { useHeute } from './useHeute'
@@ -58,10 +60,17 @@ export default function Heute({ app, bundle, gehe }: PaketBereichProps) {
     </Karte>
   )
 
+  const vorgemerkt = lokal && (
+    <Suspense fallback={null}>
+      <MacVorgemerkt bundle={bundle} progress={progress} onWahl={id => gehe({ bereich: 'lernen', detail: `exercise:${id}` })} />
+    </Suspense>
+  )
+
   if (!unit || unit.empty) {
     return (
       <>
         <Karte><p>Heute steht nichts an: keine fälligen Karten, Lektionen oder Übungen.</p></Karte>
+        {vorgemerkt}
         {einstufen}
       </>
     )
@@ -84,7 +93,7 @@ export default function Heute({ app, bundle, gehe }: PaketBereichProps) {
         <section className="ct-karte ct-fertig" role="status">
           <span className="ct-status ct-status-erledigt" aria-hidden="true"><Icon name="haken" size={16} /></span>
           <h2>Einheit abgeschlossen.</h2>
-          {uebung === 'vorgemerkt' && <p className="ct-m">Die vorgemerkte Übung wartet am Mac.</p>}
+          {uebung === 'vorgemerkt' && <p className="ct-m">{lokal ? 'Die vorgemerkte Übung steht noch offen.' : 'Die vorgemerkte Übung wartet am Mac.'}</p>}
           <Knopf onClick={() => update(p => setOpenUnit(p, null))}>Nächste Einheit</Knopf>
         </section>
       )}
@@ -102,6 +111,7 @@ export default function Heute({ app, bundle, gehe }: PaketBereichProps) {
         </Teil>
       ) : <Karte titel="Übung"><p className="ct-m">Keine offene Übung.</p></Karte>}
       {!fertig && <p className="ct-m ct-fuss">Die Einheit schließt sich selbst ab, sobald alle Teile erledigt sind.</p>}
+      {vorgemerkt}
       {einstufen}
     </>
   )
