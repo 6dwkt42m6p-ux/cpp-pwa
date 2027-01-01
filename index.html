@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="C++ Trainer" />
+    <meta name="theme-color" content="#0D151A" />
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%icons/icon.svg" />
+    <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon.png" />
+    <title>C++ Trainer</title>
+    <!-- Darstellung vor dem ersten Bild setzen (Spiegel von src/lib/ansicht.ts). -->
+    <style>
+      html[data-ct-theme='dark'] body { background: #0D151A; }
+      html[data-ct-theme='light'] body { background: #EDF1F3; }
+    </style>
+    <script>
+      var d = null
+      try { d = localStorage.getItem('cpp_darstellung') } catch (e) { /* Speicher gesperrt: dunkel */ }
+      var hell = d === 'hell' || (d === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)
+      document.documentElement.dataset.ctTheme = hell ? 'light' : 'dark'
+      document.querySelector('meta[name="theme-color"]').content = hell ? '#EDF1F3' : '#0D151A'
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
