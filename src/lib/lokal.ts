@@ -20,7 +20,7 @@ export class LokalFehler extends Error {
 const WEG = 'Der lokale Server antwortet nicht. Schließe die App und öffne sie wieder.'
 const KEEPALIVE_GRENZE = 60_000
 
-interface Offen { id: string; lang: RunSprache; code: string | null }
+interface Offen { id: string; lang: RunSprache; code: string | null; fehler?: string }
 
 export function baueLokal(schluessel: string) {
   const kopf = (): Record<string, string> => ({ 'X-Cpp-Key': schluessel })
@@ -41,32 +41,45 @@ export function baueLokal(schluessel: string) {
     throw new LokalFehler(typeof satz === 'string' ? satz : WEG)
   }
 
+  /** Was beim Speichern gescheitert ist, noch einmal senden; was unterwegs ist, bleibt unberührt. */
+  async function holeNach(sofort = false): Promise<void> {
+    const gescheitert = [...offen.values()].filter(e => e.fehler !== undefined)
+    await Promise.allSettled(gescheitert.map(e => speichereEntwurf(e.id, e.lang, e.code, sofort)))
+  }
+
+  /** `code: null` löscht. `sofort` (Seite verschwindet) überholt die Warteschlange und überlebt das Schließen. */
+  function speichereEntwurf(id: string, lang: RunSprache, code: string | null, sofort = false): Promise<void> {
+    const eintrag: Offen = { id, lang, code }
+    const wo = `${lang} ${id}`
+    offen.set(wo, eintrag)
+    const sende = async () => {
+      if (offen.get(wo) !== eintrag) return // inzwischen überholt: Altes darf Neueres nicht überschreiben
+      const body = JSON.stringify({ exercise_id: id, lang, code })
+      try {
+        await ruf('/api/entwuerfe', { method: 'PUT', body, keepalive: sofort && body.length < KEEPALIVE_GRENZE })
+      } catch (e) { eintrag.fehler = (e as Error).message; throw e }
+      if (offen.get(wo) === eintrag) offen.delete(wo)
+    }
+    const lauf = sofort ? sende() : kette.then(sende)
+    kette = Promise.allSettled([kette, lauf])
+    return lauf
+  }
+
   return {
     kopf,
+    speichereEntwurf,
+    holeNach,
+    /** Warum der letzte Entwurf noch nicht auf dem Mac liegt; null, wenn er gesichert ist. */
+    ungesichert: (id: string, lang: RunSprache): string | null => offen.get(`${lang} ${id}`)?.fehler ?? null,
 
     async fuehreAus(anfrage: RunAnfrage): Promise<RunAntwort> {
       const r = await ruf('/api/run', { method: 'POST', body: JSON.stringify(anfrage) }, 120_000)
       return await r.json() as RunAntwort
     },
 
-    /** `code: null` löscht. `sofort` (Seite verschwindet) überholt die Warteschlange und überlebt das Schließen. */
-    speichereEntwurf(id: string, lang: RunSprache, code: string | null, sofort = false): Promise<void> {
-      const eintrag = { id, lang, code }
-      const wo = `${lang} ${id}`
-      offen.set(wo, eintrag)
-      const sende = async () => {
-        if (offen.get(wo) !== eintrag) return // inzwischen überholt: Altes darf Neueres nicht überschreiben
-        const body = JSON.stringify({ exercise_id: id, lang, code })
-        await ruf('/api/entwuerfe', { method: 'PUT', body, keepalive: sofort && body.length < KEEPALIVE_GRENZE })
-        if (offen.get(wo) === eintrag) offen.delete(wo)
-      }
-      const lauf = sofort ? sende() : kette.then(sende)
-      kette = Promise.allSettled([kette, lauf])
-      return lauf
-    },
-
     async entwuerfe(): Promise<Entwuerfe> {
       await kette
+      await holeNach()
       const alle = await (await ruf('/api/entwuerfe')).json() as Entwuerfe
       for (const { id, lang, code } of offen.values()) {
         const eintrag = { ...alle[id] }
@@ -89,4 +102,14 @@ export function erkenneLokal(): Lokal | null {
   return schluessel ? baueLokal(schluessel) : null
 }
 
+/** Auch ohne offene Übung: Gescheitertes beim Verbergen und Schließen senden. Am `window` erst nach den Hörern der Übung. */
+export function sichereBeimVerlassen(l: Lokal): () => void {
+  const verlasse = () => { void l.holeNach(true) }
+  const wechsel = () => { if (document.visibilityState === 'hidden') verlasse() }
+  window.addEventListener('pagehide', verlasse)
+  window.addEventListener('visibilitychange', wechsel)
+  return () => { window.removeEventListener('pagehide', verlasse); window.removeEventListener('visibilitychange', wechsel) }
+}
+
 export const lokal = erkenneLokal()
+if (lokal) sichereBeimVerlassen(lokal)

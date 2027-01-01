@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { baueLokal, erkenneLokal, LokalFehler } from './lokal'
+import { baueLokal, erkenneLokal, LokalFehler, sichereBeimVerlassen } from './lokal'
 
 const json = (inhalt: unknown, status = 200) => new Response(status === 204 ? null : JSON.stringify(inhalt), { status })
 afterEach(() => { vi.unstubAllGlobals(); document.head.innerHTML = '' })
@@ -41,6 +41,43 @@ describe('fuehreAus', () => {
 })
 
 describe('Entwürfe', () => {
+  /** Server, dessen Platte voll ist, solange `voll` gilt. */
+  function server() {
+    const s = { voll: true, code: {} as Record<string, string>, puts: [] as RequestInit[] }
+    vi.stubGlobal('fetch', vi.fn(async (_a: string, o: RequestInit) => {
+      if (o.method !== 'PUT') return json(Object.fromEntries(Object.entries(s.code).map(([k, v]) => [k, { cpp: v }])))
+      s.puts.push(o)
+      if (s.voll) return json({ fehler: 'Platte voll.' }, 500)
+      const { exercise_id, code } = JSON.parse(o.body as string)
+      s.code[exercise_id] = code
+      return json(null, 204)
+    }))
+    return s
+  }
+  it('sendet Gescheitertes beim nächsten Lesen noch einmal', async () => {
+    const s = server()
+    const lokal = baueLokal('k')
+    await expect(lokal.speichereEntwurf('u', 'cpp', 'MEIN CODE')).rejects.toThrow('Platte voll.')
+    await lokal.entwuerfe()
+    expect(lokal.ungesichert('u', 'cpp')).toBe('Platte voll.')
+    s.voll = false
+    await expect(lokal.entwuerfe()).resolves.toEqual({ u: { cpp: 'MEIN CODE' } })
+    expect(s.code).toEqual({ u: 'MEIN CODE' })
+    expect(lokal.ungesichert('u', 'cpp')).toBeNull()
+  })
+  it('sendet Gescheitertes beim Schließen mit keepalive, auch wenn keine Übung offen ist', async () => {
+    const s = server()
+    const lokal = baueLokal('k')
+    await expect(lokal.speichereEntwurf('u', 'cpp', 'MEIN CODE')).rejects.toThrow()
+    s.voll = false
+    const ab = sichereBeimVerlassen(lokal)
+    window.dispatchEvent(new Event('pagehide'))
+    window.dispatchEvent(new Event('pagehide')) // schon unterwegs: nicht doppelt
+    await vi.waitFor(() => expect(s.code).toEqual({ u: 'MEIN CODE' }))
+    expect(s.puts).toHaveLength(2)
+    expect(s.puts[1].keepalive).toBe(true)
+    ab()
+  })
   it('schreibt nacheinander in der Reihenfolge der Änderungen und liest erst danach', async () => {
     const folge: string[] = []
     let frei!: () => void

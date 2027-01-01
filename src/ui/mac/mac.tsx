@@ -86,7 +86,7 @@ function useEntwurf(id: string, lang: RunSprache, starter: string) {
   useEffect(() => {
     let weg = false
     lokal!.entwuerfe().then(
-      (alle) => { if (!weg) setCode(alle[id]?.[lang] ?? starter) },
+      (alle) => { if (!weg) { setCode(alle[id]?.[lang] ?? starter); setSpeicherFehler(lokal!.ungesichert(id, lang)) } },
       (e) => { if (!weg) setLadeFehler(satz(e)) },
     )
     return () => { weg = true }
@@ -106,10 +106,10 @@ function useEntwurf(id: string, lang: RunSprache, starter: string) {
   useEffect(() => {
     const verbirg = () => sichere(true)
     const wechsel = () => { if (document.visibilityState === 'hidden') verbirg() }
-    window.addEventListener('pagehide', verbirg)
+    window.addEventListener('pagehide', verbirg, true) // vor sichereBeimVerlassen, damit Neues Altes ablöst
     document.addEventListener('visibilitychange', wechsel)
     return () => {
-      window.removeEventListener('pagehide', verbirg)
+      window.removeEventListener('pagehide', verbirg, true)
       document.removeEventListener('visibilitychange', wechsel)
       sichere()
     }

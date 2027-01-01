@@ -12,7 +12,8 @@ import Einrichtung from '../shell/Einrichtung'
 import InhalteKarte from '../profil/InhalteKarte'
 import { lernpaket } from '../lernen/testpaket'
 
-const fake = vi.hoisted(() => ({ kopf: () => ({}), fuehreAus: vi.fn(), entwuerfe: vi.fn(), speichereEntwurf: vi.fn() }))
+const fake = vi.hoisted(() => ({ kopf: () => ({}), fuehreAus: vi.fn(), entwuerfe: vi.fn(), speichereEntwurf: vi.fn(),
+  ungesichert: vi.fn((): string | null => null) }))
 vi.mock('../../lib/lokal', async (original) => ({ ...await original<object>(), lokal: fake }))
 // CodeMirror braucht echtes Layout; hier zählt nur, was hinein- und herausgeht.
 vi.mock('./Editor', () => ({
@@ -71,6 +72,7 @@ beforeEach(() => {
   fake.fuehreAus.mockReset().mockResolvedValue(ok())
   fake.entwuerfe.mockReset().mockResolvedValue({} satisfies Entwuerfe)
   fake.speichereEntwurf.mockReset().mockResolvedValue(undefined)
+  fake.ungesichert.mockReset().mockReturnValue(null)
 })
 afterEach(() => { raeumeAuf() })
 
@@ -153,6 +155,13 @@ describe('Übung am Mac', () => {
     await editor(el)
     await tippe(el, 'x')
     await pause(650)
+    expect(text(el)).toContain('Entwurf nicht gespeichert: Voll.')
+  })
+  it('meldet das auch nach der Rückkehr in die Übung', async () => {
+    fake.entwuerfe.mockResolvedValue({ u1: { cpp: 'MEIN CODE' } })
+    fake.ungesichert.mockReturnValue('Voll.')
+    const el = await oeffne('exercise:u1')
+    expect((await editor(el)).value).toBe('MEIN CODE')
     expect(text(el)).toContain('Entwurf nicht gespeichert: Voll.')
   })
 })
