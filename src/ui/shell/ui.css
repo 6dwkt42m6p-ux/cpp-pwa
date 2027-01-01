@@ -1,0 +1,173 @@
+/* Herkunft: marathon-pwa/src/ui/shell/ui.css (Apple-Look), ergänzt um Codefeld und Markdown.
+   Farben nur über Variablen; Umschalten über html[data-ct-theme].
+   Glas nur auf Bedienelementen über dem Inhalt, Karten bleiben deckend. */
+html[data-ct-theme='dark'] {
+  color-scheme: dark;
+  --ct-bg: #0D151A; --ct-card: #17222A; --ct-ink: #EDF3F6; --ct-mut: #A3B5BF; --ct-line: #2C3B45;
+  --ct-acc: #FF9560; --ct-accbg: #3A2419; --ct-soft: #22303A; --ct-seg: #3D505D;
+  --ct-glas: rgba(34, 48, 58, .62); --ct-glasblatt: rgba(23, 34, 42, .86); --ct-aktiv: rgba(255, 255, 255, .15);
+  --ct-kante: inset 0 0 0 .5px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .2);
+  --ct-schatten: 0 8px 28px rgba(0, 0, 0, .38);
+  --ct-codebg: #0B1115; --ct-syn-kw: #FF9DB8; --ct-syn-str: #A5D98A; --ct-syn-num: #F2C97D; --ct-syn-komm: #8FA3AE; --ct-syn-fn: #8CC8FF; --ct-syn-meta: #D2B0FF;
+  --ct-lang-c: #8CC8FF; --ct-lang-cpp: #D2B0FF; --ct-lang-py: #F2C97D; --ct-gut: #7FD69A; --ct-schlecht: #FF8F8F;
+}
+html[data-ct-theme='light'] {
+  color-scheme: light;
+  --ct-bg: #EDF1F3; --ct-card: #FFFFFF; --ct-ink: #12212B; --ct-mut: #4F626E; --ct-line: #D3DBE0;
+  --ct-acc: #B23C0A; --ct-accbg: #FCE9DF; --ct-soft: #E3E9ED; --ct-seg: #FFFFFF;
+  --ct-glas: rgba(255, 255, 255, .66); --ct-glasblatt: rgba(255, 255, 255, .88); --ct-aktiv: rgba(18, 33, 43, .1);
+  --ct-kante: inset 0 0 0 .5px rgba(18, 33, 43, .1), inset 0 1px 0 rgba(255, 255, 255, .95);
+  --ct-schatten: 0 8px 28px rgba(18, 33, 43, .16);
+  --ct-codebg: #F5F7F8; --ct-syn-kw: #A3154F; --ct-syn-str: #2C6A1F; --ct-syn-num: #855000; --ct-syn-komm: #55666F; --ct-syn-fn: #0B5A99; --ct-syn-meta: #6B3FB0;
+  --ct-lang-c: #0B5A99; --ct-lang-cpp: #6B3FB0; --ct-lang-py: #855000; --ct-gut: #1F6B35; --ct-schlecht: #B3261E;
+}
+
+/* T-359: 100dvh ist in der installierten iOS-App um die Statusleiste zu kurz. contain: feste Elemente (Blatt)
+   richten sich nach .ct statt nach dem ebenso zu kurzen Viewport. */
+.ct {
+  --ct-hoehe: 100dvh; --ct-unschaerfe: blur(22px) saturate(180%);
+  --ct-r: 22px; --ct-r-innen: 14px;
+  --ct-leiste-h: 62px; --ct-leiste-unten: max(12px, calc(env(safe-area-inset-bottom) - 12px));
+  display: flex; flex-direction: column; height: var(--ct-hoehe); contain: layout; -webkit-font-smoothing: antialiased;
+  font-family: -apple-system, system-ui, sans-serif; font-size: 16px; line-height: 1.4;
+  color: var(--ct-ink); background: var(--ct-bg);
+}
+@media (display-mode: standalone) { .ct { --ct-hoehe: 100vh; } }
+/* html und body haben overflow: hidden und würden den gewonnenen Rand wieder abschneiden. */
+@media (display-mode: standalone) { html[data-ct-theme], html[data-ct-theme] body { height: 100vh; } }
+html, body { margin: 0; height: 100%; overflow: hidden; -webkit-text-size-adjust: 100%; }
+.ct button, .ct input, .ct select, .ct textarea { font-family: inherit; }
+.ct :is(button, input, select, textarea, a, summary, [tabindex]):focus-visible { outline: 3px solid var(--ct-acc); outline-offset: 2px; }
+.ct [tabindex='-1']:focus-visible { outline: none; }
+.ct h1, .ct h2, .ct h3, .ct p { margin: 0; }
+.ct h1 { font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; }
+.ct h2 { font-size: 18px; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; }
+.ct-m { color: var(--ct-mut); font-size: 14px; }
+.ct-n { font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+.ct-leiste, .ct-menue, .ct-kopf button.ct-rund, .ct-blatt {
+  background: var(--ct-glas); box-shadow: var(--ct-kante), var(--ct-schatten);
+  -webkit-backdrop-filter: var(--ct-unschaerfe); backdrop-filter: var(--ct-unschaerfe);
+}
+@media (prefers-reduced-transparency: reduce) {
+  html[data-ct-theme] { --ct-glas: var(--ct-card); --ct-glasblatt: var(--ct-card); }
+  .ct { --ct-unschaerfe: none; }
+}
+
+/* Im hellen Modus dunkel hinter der (immer weißen) iOS-Statusleiste. */
+.ct-statusleiste { flex: none; height: env(safe-area-inset-top); background: var(--ct-bg); }
+html[data-ct-theme='light'] .ct-statusleiste { background: #0D151A; }
+
+.ct-rolle { flex: 1; min-height: 0; min-width: 0; overflow-y: auto; scroll-padding-bottom: calc(var(--ct-leiste-h) + var(--ct-leiste-unten)); }
+.ct-seite {
+  display: flex; flex-direction: column; gap: 12px; margin: 0 auto; max-width: 720px;
+  padding: 0 calc(16px + env(safe-area-inset-right)) calc(var(--ct-leiste-h) + var(--ct-leiste-unten) + 20px) calc(16px + env(safe-area-inset-left));
+}
+.ct-kopf { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 34px 4px 0; }
+.ct-kopf-knoepfe { display: flex; gap: 8px; }
+.ct button.ct-rund {
+  flex: none; width: 44px; height: 44px; border-radius: 22px; border: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; background: var(--ct-card); color: var(--ct-ink);
+}
+
+.ct-leiste {
+  position: absolute; z-index: 10; bottom: var(--ct-leiste-unten); box-sizing: border-box; height: var(--ct-leiste-h);
+  left: calc(16px + env(safe-area-inset-left)); right: calc(16px + env(safe-area-inset-right));
+  display: flex; gap: 2px; padding: 5px; border-radius: 31px;
+}
+.ct-leiste button, .ct-menue button {
+  border: 0; background: none; cursor: pointer; color: var(--ct-mut); font-weight: 500;
+  display: flex; align-items: center;
+}
+.ct-leiste button { flex: 1; min-width: 0; padding: 0; border-radius: 26px; flex-direction: column; justify-content: center; gap: 1px; font-size: 12px; transition: background .2s ease; }
+.ct-leiste button[aria-current] { background: var(--ct-aktiv); color: var(--ct-ink); font-weight: 700; }
+
+.ct-menue {
+  flex: none; width: 200px; box-sizing: border-box; overflow-y: auto; border-radius: var(--ct-r);
+  margin: calc(10px + env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom)) 10px;
+  display: flex; flex-direction: column; gap: 4px; padding: 22px 10px 12px;
+}
+.ct-marke { padding: 0 12px 20px; }
+.ct-marke > div:first-child { font-size: 19px; font-weight: 700; }
+.ct-menue button { flex: none; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--ct-r-innen); font-size: 16px; text-align: left; }
+.ct-menue button[aria-current] { background: var(--ct-aktiv); color: var(--ct-ink); font-weight: 700; }
+.ct-menue button.ct-modus { margin-top: auto; }
+
+@media (min-width: 900px) {
+  .ct { flex-direction: row; }
+  .ct-statusleiste { position: fixed; inset: 0 0 auto 0; z-index: 5; }
+  .ct-seite { margin: 0; max-width: 784px; padding: 28px 32px 40px; gap: 18px; }
+  .ct-seite:has(.ct-platz:not(:empty)) { max-width: 1240px; }
+  .ct-kopf { padding: env(safe-area-inset-top) 0 0; }
+}
+
+.ct-karte { background: var(--ct-card); border-radius: var(--ct-r); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.ct-segment { display: flex; gap: 3px; background: var(--ct-soft); border-radius: 25px; padding: 3px; }
+.ct-segment button {
+  flex: 1; min-height: 44px; border: 0; border-radius: 22px; padding: 0 8px; cursor: pointer;
+  font-size: 15px; font-weight: 600; background: transparent; color: var(--ct-mut);
+}
+.ct-segment button[aria-pressed='true'] { background: var(--ct-seg); color: var(--ct-ink); }
+.ct-kennzahl .ct-n { font-size: 32px; line-height: 1.05; }
+.ct-kennzahl-name { font-weight: 600; font-size: 15px; }
+.ct .ct-btn, .ct .ct-btn2 {
+  min-height: 48px; padding: 0 16px; border: 0; border-radius: 24px; cursor: pointer; font-size: 16px; font-weight: 600;
+}
+.ct .ct-btn { background: var(--ct-ink); color: var(--ct-card); }
+.ct .ct-btn2 { background: var(--ct-soft); color: var(--ct-ink); }
+.ct-hinweis {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--ct-accbg); border-radius: var(--ct-r); padding: 12px 16px; font-size: 15px;
+}
+
+/* Inhalt links, Detail daneben (breit als haftendes Feld, schmal als Blatt von unten); wird es zu schmal, rutscht es darunter. */
+.ct-neben { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.ct-neben > :first-child { flex: 3 1 420px; min-width: 0; display: flex; flex-direction: column; gap: inherit; }
+.ct-platz { flex: 2 1 340px; min-width: 0; align-self: stretch; }
+.ct-platz:empty { display: none; }
+.ct-feld { position: sticky; top: 16px; max-height: calc(100dvh - 32px); }
+.ct-schleier { position: fixed; inset: 0; z-index: 20; background: rgba(0, 0, 0, .5); }
+.ct-blatt {
+  position: fixed; z-index: 21; left: 0; right: 0; bottom: 0; max-height: calc(var(--ct-hoehe) - env(safe-area-inset-top) - 56px);
+  border-radius: 32px 32px 0 0; background: var(--ct-glasblatt); padding-bottom: max(16px, env(safe-area-inset-bottom)) !important;
+  animation: ct-hoch .2s ease;
+}
+.ct-feld { border-radius: var(--ct-r); background: var(--ct-card); }
+.ct-feld, .ct-blatt { box-sizing: border-box; overflow-y: auto; padding: 20px; }
+.ct-feld-kopf { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.ct .ct-feld-kopf button.ct-rund { background: var(--ct-soft); }
+@keyframes ct-hoch { from { transform: translateY(24px); opacity: 0; } }
+
+/* Anteilsbalken (aus form/form.css) */
+.ct-anteil { display: flex; gap: 3px; height: 14px; flex: none; }
+.ct-anteil > span { flex-basis: 0; min-width: 3px; border-radius: 4px; }
+.ct-anteil > .ct-f-acc { background: var(--ct-acc); }
+.ct-anteil > .ct-f-gut { background: var(--ct-gut); }
+.ct-anteil > .ct-f-offen { background: var(--ct-soft); }
+
+/* Codefeld: eigene Fläche, scrollt waagerecht in sich und verbreitert nie die Seite. */
+.ct-code { min-width: 0; max-width: 100%; flex: none; background: var(--ct-codebg); border: 1px solid var(--ct-line); border-radius: var(--ct-r-innen); }
+.ct-code-kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px 0 14px; border-bottom: 1px solid var(--ct-line); font-size: 13px; font-weight: 700; color: var(--ct-mut); }
+.ct-code button { min-height: 44px; min-width: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--ct-mut); font-size: 13px; font-weight: 600; cursor: pointer; }
+.ct-code pre { margin: 0; padding: 12px 14px; overflow-x: auto; color: var(--ct-ink); tab-size: 4; }
+.ct-code code, .ct-md code { font-family: 'SF Mono', SFMono-Regular, ui-monospace, Menlo, monospace; font-size: 13px; line-height: 1.55; }
+.ct-lang-c { color: var(--ct-lang-c); }
+.ct-lang-cpp { color: var(--ct-lang-cpp); }
+.ct-lang-python { color: var(--ct-lang-py); }
+.ct-code :is(.hljs-keyword, .hljs-selector-tag) { color: var(--ct-syn-kw); }
+.ct-code :is(.hljs-string, .hljs-regexp) { color: var(--ct-syn-str); }
+.ct-code :is(.hljs-number, .hljs-literal) { color: var(--ct-syn-num); }
+.ct-code .hljs-comment { color: var(--ct-syn-komm); font-style: italic; }
+.ct-code :is(.hljs-title, .hljs-type, .hljs-built_in) { color: var(--ct-syn-fn); }
+.ct-code :is(.hljs-meta, .hljs-meta .hljs-keyword) { color: var(--ct-syn-meta); }
+.ct-code .hljs-meta .hljs-string { color: var(--ct-syn-str); }
+
+.ct-md { display: flex; flex-direction: column; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.ct-md :is(ul, ol) { margin: 0; padding-left: 22px; }
+.ct-md :not(pre) > code { background: var(--ct-soft); border-radius: 6px; padding: 1px 5px; }
+.ct-md a { color: var(--ct-acc); }
+.ct-md .ct-code { overflow-wrap: normal; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ct *, .ct *::before, .ct *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
