@@ -55,6 +55,7 @@ export function baueLokal(schluessel: string) {
       const wo = `${lang} ${id}`
       offen.set(wo, eintrag)
       const sende = async () => {
+        if (offen.get(wo) !== eintrag) return // inzwischen überholt: Altes darf Neueres nicht überschreiben
         const body = JSON.stringify({ exercise_id: id, lang, code })
         await ruf('/api/entwuerfe', { method: 'PUT', body, keepalive: sofort && body.length < KEEPALIVE_GRENZE })
         if (offen.get(wo) === eintrag) offen.delete(wo)

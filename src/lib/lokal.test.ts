@@ -57,6 +57,7 @@ describe('Entwürfe', () => {
     }))
     const lokal = baueLokal('k')
     const a = lokal.speichereEntwurf('u', 'cpp', 'eins')
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
     const b = lokal.speichereEntwurf('u', 'cpp', 'zwei')
     const c = lokal.entwuerfe()
     frei()
@@ -70,6 +71,24 @@ describe('Entwürfe', () => {
     await expect(lokal.speichereEntwurf('u', 'cpp', 'neu')).rejects.toThrow('Voll.')
     await expect(lokal.speichereEntwurf('w', 'cpp', null)).rejects.toThrow('Voll.')
     await expect(lokal.entwuerfe()).resolves.toEqual({ u: { cpp: 'neu', python: 'py' }, w: {} })
+  })
+  it('ein wartender älterer Entwurf überschreibt den beim Schließen gesendeten nicht', async () => {
+    const folge: string[] = []
+    let frei!: () => void
+    const haengt = new Promise<void>((r) => { frei = r })
+    vi.stubGlobal('fetch', vi.fn(async (_a: string, o: RequestInit) => {
+      const { code } = JSON.parse(o.body as string)
+      if (code === 'andere') await haengt
+      folge.push(code)
+      return json(null, 204)
+    }))
+    const lokal = baueLokal('k')
+    const a = lokal.speichereEntwurf('w', 'cpp', 'andere')
+    const b = lokal.speichereEntwurf('u', 'cpp', 'alt')
+    await lokal.speichereEntwurf('u', 'cpp', 'neu', true)
+    frei()
+    await Promise.all([a, b])
+    expect(folge).toEqual(['neu', 'andere'])
   })
   it('sendet beim Schließen sofort und mit keepalive', async () => {
     const abruf = vi.fn(async () => json(null, 204))
