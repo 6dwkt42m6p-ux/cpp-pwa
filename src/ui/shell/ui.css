@@ -145,6 +145,22 @@ html[data-ct-theme='light'] .ct-statusleiste { background: #0D151A; }
 .ct .ct-rueckfrage .ct-btn2 { background: var(--ct-card); }
 .ct-sicherung { display: flex; flex-direction: column; gap: 8px; }
 
+/* Mehrzeilige Eingabe und Prompts für Claude */
+.ct-textfeld { display: flex; flex-direction: column; gap: 6px; }
+.ct-textfeld label { font-size: 15px; font-weight: 600; }
+.ct-textfeld textarea {
+  width: 100%; min-width: 0; box-sizing: border-box; padding: 12px 14px; font-size: 16px; line-height: 1.45; resize: vertical;
+  border: 1px solid var(--ct-mut); border-radius: var(--ct-r-innen); background: var(--ct-bg); color: var(--ct-ink);
+}
+.ct .ct-textfeld textarea.ct-textfeld-code { font-family: 'SF Mono', SFMono-Regular, ui-monospace, Menlo, monospace; tab-size: 4; }
+.ct-textfeld textarea::placeholder { color: var(--ct-mut); opacity: 1; }
+.ct-prompt { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ct-prompt [role='status']:empty { display: none; }
+.ct-prompt-text {
+  margin: 0; max-height: 320px; overflow: auto; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px;
+  font-family: inherit; background: var(--ct-codebg); border: 1px solid var(--ct-line); border-radius: var(--ct-r-innen); -webkit-user-select: text; user-select: text;
+}
+
 /* Inhalt links, Detail daneben (breit als haftendes Feld, schmal als Blatt von unten); wird es zu schmal, rutscht es darunter. */
 .ct-neben { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
 .ct-neben > :first-child { flex: 3 1 420px; min-width: 0; display: flex; flex-direction: column; gap: inherit; }

@@ -23,8 +23,10 @@ import type { Bereich } from './route'
 import type { BereichProps, PaketBereichProps } from './types'
 import './ui.css'
 
-const MIT_PAKET: Partial<Record<Bereich, ComponentType<PaketBereichProps>>> = { heute: Heute, lernen: Lernen }
-const OHNE_PAKET: Partial<Record<Bereich, ComponentType<BereichProps>>> = { interview: Interview, fortschritt: Fortschritt, profil: Profil }
+const MIT_PAKET: Partial<Record<Bereich, ComponentType<PaketBereichProps>>> = {
+  heute: Heute, lernen: Lernen, interview: Interview, fortschritt: Fortschritt,
+}
+const OHNE_PAKET: Partial<Record<Bereich, ComponentType<BereichProps>>> = { profil: Profil }
 
 export default function App() {
   const { route, gehe, schliesse } = useRoute()

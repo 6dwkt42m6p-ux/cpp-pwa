@@ -1,5 +1,5 @@
-// Inhalt: Was es nur am Mac gibt: Übung schreiben und ausführen, Beispiel ändern, Liste „Vorgemerkt“.
-// Einstieg: über lazy.ts (Arbeit, Beispiel, Vorgemerkt).
+// Inhalt: Was es nur am Mac gibt: Übung schreiben und ausführen, Beispiel ändern, Liste „Vorgemerkt“, STAR-Geschichten (Star.tsx).
+// Einstieg: über lazy.ts (Arbeit, Beispiel, Vorgemerkt, Star).
 // Regeln: ohne geladene Entwürfe kein Editor (sonst überschriebe der Starter-Code den Entwurf); Texte wie ui_common.show_outcome.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -13,6 +13,8 @@ import Knopf from '../bausteine/Knopf'
 import Rueckfrage from '../bausteine/Rueckfrage'
 import Editor from './Editor'
 import './mac.css'
+
+export { default as Star } from './Star'
 
 const SPEICHERN_NACH_MS = 500
 const NAME: Record<RunSprache, string> = { cpp: 'C++', python: 'Python' }
@@ -141,18 +143,24 @@ function Knoepfe({ text, laeuft, onAusfuehren, onZuruecksetzen }:
   )
 }
 
-export function Arbeit({ uebung, lang, starter, update }:
-  { uebung: Exercise; lang: RunSprache; starter: string; update: AppState['update'] }) {
+/** `onBestanden` bekommt den Zeitpunkt des Ausführens (ms), nicht den der Antwort. */
+export function Arbeit({ uebung, lang, starter, update, onCode, onBestanden }: {
+  uebung: Exercise; lang: RunSprache; starter: string; update: AppState['update']
+  onCode?: (code: string) => void; onBestanden?: (gestartet: number) => void
+}) {
   const { code, fassung, aendere, zuruecksetzen, sichere, ladeFehler, speicherFehler, erneut } = useEntwurf(uebung.id, lang, starter)
   const { laeuft, lauf, fehler, starte } = useLauf()
+  useEffect(() => { if (code !== null) onCode?.(code) }, [code, onCode])
 
   function fuehreAus() {
     if (code === null) return
+    const gestartet = Date.now()
     sichere()
     void starte({ code, lang, exercise_id: uebung.id }, (a) => {
       if (a.art !== 'ok' || !a.passed) return
       const now = new Date()
       update((p) => passExercise(p, uebung.id, now))
+      onBestanden?.(gestartet)
     })
   }
 

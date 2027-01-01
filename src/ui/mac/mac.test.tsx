@@ -89,6 +89,16 @@ describe('Übung am Mac', () => {
     expect(stand.exercises.u1).toMatchObject({ passed: true, marked: false })
     knopf(el, 'Weiter')
   })
+  it('„Claude fragen“ nimmt den Code aus dem Editor, nicht die Lösung', async () => {
+    const el = await oeffne('exercise:u1')
+    await editor(el)
+    await tippe(el, 'int meiner;')
+    await drueck(el, 'Claude fragen')
+    await drueck(el, 'Ansehen')
+    const prompt = text(el.querySelector('.ct-prompt-text')!)
+    expect(prompt).toContain('int meiner;')
+    expect(prompt).not.toContain('int loesung;')
+  })
   it('falsch und Kompilierfehler buchen nichts; ⌘↩ führt aus; geänderter Code wird genannt', async () => {
     fake.fuehreAus.mockResolvedValue(ok({ passed: false, feedback: 'Zeile 1' }))
     const el = await oeffne('exercise:u1')

@@ -1,0 +1,51 @@
+/* Bereich „Fortschritt“. Farben nur aus ui.css. */
+.ct-gesamt { font-size: 52px; line-height: 1.05; }
+.ct-zahlenreihe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ct-umbruch { overflow-wrap: anywhere; }
+.ct-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+@media (min-width: 600px) { .ct-zahlenreihe { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.ct .ct-fortschritt-kapitel {
+  display: flex; gap: 12px; align-items: flex-start; width: 100%; min-height: 48px; padding: 8px 4px; border: 0; border-radius: var(--ct-r-innen);
+  background: none; cursor: pointer; text-align: left; color: var(--ct-ink); font-size: 15px;
+}
+.ct-fortschritt-text { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+.ct-fortschritt-nummer { color: var(--ct-acc); font-weight: 700; margin-right: 4px; }
+.ct-fortschritt-text .ct-anteil { height: 8px; }
+.ct-nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.ct-thema { display: flex; flex-direction: column; gap: 5px; padding: 10px 0; border-top: 1px solid var(--ct-line); }
+.ct-thema-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-variant-numeric: tabular-nums; }
+.ct-thema-name { font-weight: 700; }
+.ct-schwerpunkt { color: var(--ct-acc); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ct-thema .ct-schwerpunkt { margin-left: 8px; }
+.ct-thema .ct-anteil { height: 8px; }
+
+.ct-matrix { overflow-x: auto; }
+.ct-matrix table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ct-matrix :is(th, td) { padding: 9px 5px; border-bottom: 1px solid var(--ct-line); text-align: right; vertical-align: middle; }
+.ct-matrix thead th { color: var(--ct-mut); font-size: 12px; font-weight: 600; vertical-align: bottom; }
+.ct-matrix :is(thead th:first-child, tbody th) { text-align: left; padding-left: 0; }
+.ct-matrix tbody th > span { display: block; }
+.ct-matrix .ct-matrix-stand { min-width: 84px; }
+.ct-matrix-stand .ct-anteil { height: 8px; margin-bottom: 3px; }
+
+.ct-konzepte { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); column-gap: 16px; }
+.ct-konzepte label { display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 4px 0; cursor: pointer; overflow-wrap: anywhere; }
+.ct-konzepte input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--ct-acc); }
+.ct-konzepte span { min-width: 0; }
+
+.ct-klappe { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ct .ct-klappe > button {
+  display: flex; gap: 10px; align-items: center; min-height: 48px; padding: 0 14px; border: 0; border-radius: var(--ct-r-innen);
+  background: var(--ct-soft); color: var(--ct-ink); cursor: pointer; text-align: left; font-size: 16px; font-weight: 600;
+}
+.ct-vergleiche li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px 0;
+  border-bottom: 1px solid var(--ct-line); overflow-wrap: anywhere;
+}
+.ct-vergleiche code { font: 13px/1.5 'SF Mono', SFMono-Regular, ui-monospace, Menlo, monospace; }
+.ct-vergleiche span { color: var(--ct-mut); }
+.ct-spick { display: flex; flex-direction: column; gap: 8px; min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 420px; }
+.ct-spick h3 { overflow-wrap: anywhere; }
+.ct-konzepte code { font: 13px/1.5 'SF Mono', SFMono-Regular, ui-monospace, Menlo, monospace; }

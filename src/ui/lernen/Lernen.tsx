@@ -80,9 +80,9 @@ export default function Lernen({ app, bundle, route, gehe, schliesse }: PaketBer
         <div className="ct-m">{kapitelName(kapitel)}: {kapitel.title} · Schritt {nummer} von {imKapitel.length}</div>
         <h2>{schritt.title}</h2>
       </div>
-      {schritt.kind === 'lesson' && <Lektion {...ab} update={update} lektion={kapitel.lessons.find((l) => l.id === schritt.id)!} />}
+      {schritt.kind === 'lesson' && <Lektion {...ab} update={update} prompts={bundle.prompts} lektion={kapitel.lessons.find((l) => l.id === schritt.id)!} />}
       {schritt.kind === 'exercise' && (
-        <Uebung {...ab} update={update} kapitel={kapitelName(kapitel)} uebung={bundle.exercises.find((e) => e.id === schritt.id)!} />
+        <Uebung {...ab} update={update} prompts={bundle.prompts} kapitel={kapitelName(kapitel)} uebung={bundle.exercises.find((e) => e.id === schritt.id)!} />
       )}
       {schritt.kind === 'summary' && <Abschluss {...ab} kapitel={kapitel} curriculum={bundle.curriculum} />}
     </div>

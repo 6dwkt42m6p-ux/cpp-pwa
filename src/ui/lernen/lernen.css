@@ -82,3 +82,4 @@
 @media (min-width: 900px) { .ct-lernen-fuss { bottom: calc(16px + env(safe-area-inset-bottom)); } }
 /* Drei Spalten sind schmal: dort umbrechen statt abschneiden (wie wrap_lines in der Vorlage). */
 .ct-spalten pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ct .ct-claude { align-self: flex-start; }

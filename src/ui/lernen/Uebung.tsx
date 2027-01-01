@@ -1,12 +1,14 @@
 // Inhalt: Übung: Aufgabe, Tipps einzeln, Lösung nach Rückfrage. Am iPhone Starter-Code und Vormerken, am Mac Editor (ui/mac).
 // Regeln: Am iPhone wird kein Code ausgeführt und nichts als bestanden gebucht.
 
-import { Suspense, useState } from 'react'
+import { Suspense, useCallback, useRef, useState } from 'react'
 import { neighbours, nextStep, type Step } from '../../lib/learningPath'
 import { lokal } from '../../lib/lokal'
 import { markExercise } from '../../lib/progress'
-import type { Exercise, Progress } from '../../lib/types'
+import { uebungPrompt } from '../../lib/prompts'
+import type { Exercise, Progress, Prompts } from '../../lib/types'
 import type { AppState } from '../../lib/useAppState'
+import ClaudeFragen from '../bausteine/ClaudeFragen'
 import Code from '../bausteine/Code'
 import Karte from '../bausteine/Karte'
 import Knopf from '../bausteine/Knopf'
@@ -27,15 +29,18 @@ function gemerkteSprache(): Sprache {
 
 interface Props {
   uebung: Exercise; kapitel: string; schritt: Step; pfad: readonly Step[]; p: Progress
-  update: AppState['update']; oeffne: (s: Step) => void
+  update: AppState['update']; oeffne: (s: Step) => void; prompts?: Prompts
 }
 
-export default function Uebung({ uebung, kapitel, schritt, pfad, p, update, oeffne }: Props) {
+export default function Uebung({ uebung, kapitel, schritt, pfad, p, update, oeffne, prompts }: Props) {
   const [wahl, setWahl] = useState(gemerkteSprache)
   const [tipps, setTipps] = useState(0)
   const [loesung, setLoesung] = useState(false)
   const sprache: Sprache = uebung.runner === 'python' || (uebung.python && wahl === 'python') ? 'python' : 'cpp'
   const variante = sprache === 'python' && uebung.python ? uebung.python : uebung
+  // Am Mac meldet der Editor jeden Stand; sonst gilt der Starter-Code.
+  const eigener = useRef<{ fuer: string; code: string } | null>(null)
+  const merkeCode = useCallback((code: string) => { eigener.current = { fuer: variante.starter_code, code } }, [variante.starter_code])
   const stand = schrittStand(schritt, p)
   const zurueck = neighbours(pfad, schritt)[0]
   const danach = nextStep(pfad, schritt)!
@@ -71,6 +76,9 @@ export default function Uebung({ uebung, kapitel, schritt, pfad, p, update, oeff
   )
   const hilfen = (
     <>
+      <ClaudeFragen key={sprache} prompts={prompts} hinweis={`Der Prompt enthält Aufgabe und ${lokal ? 'deinen Code' : 'Starter-Code'}, nicht die Lösung.`}
+        baue={(x, hintergrund, frage) => uebungPrompt(x, uebung, hintergrund, frage,
+          eigener.current?.fuer === variante.starter_code ? eigener.current.code : variante.starter_code, sprache)} />
       {anzahl > 0 && (
         <Karte titel="Tipps">
           {variante.hints.slice(0, tipps).map((tipp, i) => (
@@ -99,7 +107,7 @@ export default function Uebung({ uebung, kapitel, schritt, pfad, p, update, oeff
           <div className="ct-uebung-spalte">{aufgabe}{sprachwahl}{hilfen}</div>
           <div className="ct-uebung-spalte ct-uebung-editor">
             <Suspense fallback={<Karte><p role="status">Editor wird geladen …</p></Karte>}>
-              <MacArbeit key={`${sprache} ${variante.starter_code}`} uebung={uebung} lang={sprache} starter={variante.starter_code} update={update} />
+              <MacArbeit key={`${sprache} ${variante.starter_code}`} uebung={uebung} lang={sprache} starter={variante.starter_code} update={update} onCode={merkeCode} />
             </Suspense>
           </div>
         </div>

@@ -135,3 +135,61 @@ describe('Entwürfe', () => {
     expect(o.keepalive).toBe(true)
   })
 })
+
+describe('STAR-Geschichten', () => {
+  const note = { title: 'Künstlich', situation: 's', task: 't', action: 'a', result: 'r' }
+  it('liest, speichert und löscht über die Schnittstelle', async () => {
+    const abruf = vi.fn(async (_a: string, o: RequestInit) => o.method === 'PUT' ? json(null, 204) : json({ n1: { ...note, updatedAt: 'z' } }))
+    vi.stubGlobal('fetch', abruf)
+    const lokal = baueLokal('k')
+    await expect(lokal.star()).resolves.toEqual({ n1: { ...note, updatedAt: 'z' } })
+    await lokal.speichereStar('n1', note)
+    await lokal.speichereStar('n1', null)
+    expect(abruf.mock.calls.map(([a]) => a)).toEqual(['/api/star', '/api/star', '/api/star'])
+    expect(abruf.mock.calls.slice(1).map(([, o]) => JSON.parse(o.body as string))).toEqual([{ id: 'n1', note }, { id: 'n1', note: null }])
+  })
+  it('schreibt nacheinander und liest erst danach; ein Fehler hält die Reihe nicht auf', async () => {
+    const folge: string[] = []
+    let frei!: () => void
+    const haengt = new Promise<void>((r) => { frei = r })
+    vi.stubGlobal('fetch', vi.fn(async (_a: string, o: RequestInit) => {
+      if (o.method !== 'PUT') { folge.push('lesen'); return json({}) }
+      const { id } = JSON.parse(o.body as string)
+      if (id === 'eins') { await haengt; folge.push(id); return json({ fehler: 'Platte voll.' }, 500) }
+      folge.push(id)
+      return json(null, 204)
+    }))
+    const lokal = baueLokal('k')
+    const eins = lokal.speichereStar('eins', note).catch((e: Error) => e.message)
+    const zwei = lokal.speichereStar('zwei', note)
+    const lesen = lokal.star()
+    frei()
+    await Promise.all([zwei, lesen])
+    expect(await eins).toBe('Platte voll.')
+    expect(folge).toEqual(['eins', 'zwei', 'lesen'])
+  })
+  it('sendet beim Schließen sofort und mit keepalive', () => {
+    const abruf = vi.fn(async () => json(null, 204))
+    vi.stubGlobal('fetch', abruf)
+    void baueLokal('k').speichereStar('n1', note, true)
+    expect((abruf.mock.calls[0] as unknown as [string, RequestInit])[1].keepalive).toBe(true)
+  })
+  it('überholt beim Schließen kein laufendes Speichern: Der ältere Text käme sonst zuletzt an', async () => {
+    let frei = () => {}
+    const haengt = new Promise<void>((r) => { frei = r })
+    const da: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_a: string, o: RequestInit) => {
+      const { note: n } = JSON.parse(o.body as string)
+      if (n.task === 'alt') await haengt
+      da.push(n.task)
+      return json(null, 204)
+    }))
+    const lokal = baueLokal('k')
+    const alt = lokal.speichereStar('n1', { ...note, task: 'alt' })
+    const neu = lokal.speichereStar('n1', { ...note, task: 'neu' }, true)
+    await new Promise((r) => setTimeout(r, 5))
+    frei()
+    await Promise.all([alt, neu])
+    expect(da).toEqual(['alt', 'neu'])
+  })
+})

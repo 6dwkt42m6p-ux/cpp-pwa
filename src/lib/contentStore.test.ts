@@ -22,6 +22,11 @@ describe('Paket laden', () => {
     expect(req.headers).toEqual({ Accept: 'application/vnd.github.raw+json', Authorization: `Bearer ${TEST_TOKEN}` })
     expect(req.cache).toBe('no-store')
   })
+  it('nimmt ein Paket ohne Vorlagen an', async () => {
+    const p = { ...paket(), prompts: undefined }
+    holen.mockResolvedValue(antwort(p))
+    expect((await fetchBundle(TEST_TOKEN)).prompts).toBeUndefined()
+  })
   it('nimmt Lektionen ohne Python-Code und mit moderner C++-Fassung an', async () => {
     const p = paket()
     Object.assign(p.curriculum[0].lessons[0], { python: { note: 'Hinweis' }, c_vs_cpp: { c_code: 'a', cpp_code: 'b', cpp_modern: 'c' } })
@@ -70,6 +75,8 @@ describe('Fehler lassen Abgelegtes unberührt', () => {
     ['abgeschnittenes Paket', () => antwort('{"schema": 1,'), 'format'],
     ['falsche schema-Version', () => antwort({ ...paket('f2'), schema: 2 }), 'version'],
     ['fehlendes Feld', () => antwort({ ...paket('f2'), cards: [{ id: 'c' }] }), 'format'],
+    ['Designfall ohne Rubrik', () => antwort({ ...paket('f2'), cases: [{ id: 'f' }] }), 'format'],
+    ['Vorlage fehlt', () => antwort({ ...paket('f2'), prompts: { ...paket().prompts, vorlagen: {} } }), 'format'],
     ['falscher Typ', () => antwort({ ...paket('f2'), concepts: [{ id: 'c', label: 3 }] }), 'format'],
   ]
   it.each(faelle)('%s', async (_, liefere, erwartet) => {

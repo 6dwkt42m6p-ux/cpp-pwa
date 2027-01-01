@@ -31,12 +31,14 @@ describe('Rahmen schmal', () => {
     window.history.replaceState(null, '', '/#/fortschritt')
     const el = await zeige(<App />)
     expect(aktiv(el)).toEqual(['Fortschritt'])
-    expect(el.querySelector('main')!.textContent).toContain('folgt')
   })
-  it('Interview sagt, dass es folgt', async () => {
-    window.history.replaceState(null, '', '/#/interview')
-    const el = await zeige(<App />)
-    expect(el.querySelector('main')!.textContent).toContain('folgt')
+  it('bietet ohne Inhaltspaket in jedem Bereich außer Profil die Einrichtung an', async () => {
+    for (const bereich of ['heute', 'lernen', 'interview', 'fortschritt']) {
+      window.history.replaceState(null, '', `/#/${bereich}`)
+      const el = await zeige(<App />)
+      expect(el.querySelector('main')!.textContent).toContain('App einrichten')
+      raeumeAuf()
+    }
   })
 })
 

@@ -1,5 +1,5 @@
 // Mac-Betrieb in `npm run bilder`: Bau mit Basispfad „/“, Attrappe des lokalen Servers, headless WebKit wie das Mac-Fenster.
-// Prüft Editor-Tastatur (⌘↩, Tab, Escape dann Tab), Entwürfe, Bestehen und Layout; Bilder heißen bilder/mac-*.png.
+// Prüft Editor-Tastatur (⌘↩, Tab, Escape dann Tab), Entwürfe, Bestehen, Uhr, STAR und Layout; Bilder heißen bilder/mac-*.png.
 import { BROWSER } from './browser.mjs'
 import { starteAttrappe } from './lokal_attrappe.mjs'
 
@@ -116,6 +116,46 @@ export async function fotografiereMac({ web, befunde }) {
         await seite.keyboard.press('Meta+Enter')
         await seite.getByRole('heading', { name: 'Output:' }).waitFor()
         await foto('lektion-beispiel', '.ct-ergebnis')
+
+        // Interview am Mac: Zeitlimit mit Editor, danach STAR-Geschichten
+        await seite.goto(`${server.url}#/interview`)
+        await knopf('Geschichten öffnen').waitFor()
+        await foto('interview')
+        await seite.goto(`${server.url}#/interview/zeit:z_2`)
+        await knopf('Start').click()
+        await feld.waitFor()
+        await foto('interview-zeit')
+        const lage = await ausfuehren.boundingBox()
+        pruefe(lage && lage.y + lage.height < hoehe, 'Zeitlimit: Ausführen-Knopf ist beim Öffnen nicht im Bild')
+        await ausfuehren.click()
+        await seite.getByText('In der Zeit bestanden.').waitFor()
+        await foto('interview-zeit-bestanden', '.ct-ergebnis')
+        await seite.evaluate(() => localStorage.setItem('cpp_zeitlimit', JSON.stringify({ z_1: Date.now() - 1_500_000 })))
+        await seite.goto(`${server.url}#/interview/zeit:z_1`)
+        await feld.waitFor()
+        await ausfuehren.click()
+        await seite.getByText('Bestanden, aber über der Zeit.').waitFor()
+        await foto('interview-zeit-ueber', '.ct-ergebnis')
+
+        await seite.goto(`${server.url}#/interview/star`)
+        await knopf('Neue Geschichte').click()
+        await foto('star-neu')
+        await seite.getByLabel('Titel').fill('Künstliche Geschichte')
+        await seite.getByLabel(/^Situation/).fill('KUENSTLICHER INHALT')
+        await foto('star-geaendert', '.ct-knoepfe')
+        await seite.goto(`${server.url}#/heute`) // Verlassen speichert
+        await seite.waitForTimeout(200)
+        pruefe(Object.values(server.stand.star).some(n => n.situation === 'KUENSTLICHER INHALT'), 'STAR beim Verlassen nicht gespeichert')
+        await seite.goto(`${server.url}#/interview/star`)
+        await knopf('Künstliche Geschichte').waitFor()
+        await foto('star-liste')
+        pruefe(!(await seite.evaluate(() => JSON.stringify({ ...localStorage }))).includes('KUENSTLICHER INHALT'), 'STAR-Inhalt steht im localStorage')
+        await knopf('Künstliche Geschichte').click()
+        await knopf('Löschen').click()
+        await foto('star-loeschen', '.ct-rueckfrage')
+        await knopf('Ja, löschen').click()
+        await seite.getByText('Noch keine Geschichte.').waitFor()
+        pruefe(Object.keys(server.stand.star).length === 0, 'STAR nicht gelöscht')
 
         pruefe(!fremd.length, `Abrufe nach außen: ${fremd.join()}`)
         pruefe(await seite.evaluate(() => navigator.serviceWorker.getRegistrations().then(r => r.length)) === 0, 'Service Worker registriert')

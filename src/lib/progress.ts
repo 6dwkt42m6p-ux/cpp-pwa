@@ -101,6 +101,10 @@ export function answerCard(p: Progress, id: string, known: boolean, today: strin
   return { ...p, cards: { ...p.cards, [id]: { box, due, updatedAt: stempel(now, alt?.updatedAt) } } }
 }
 
+export function setConcept(p: Progress, id: string, checked: boolean, now: Date): Progress {
+  return { ...p, concepts: { ...p.concepts, [id]: { checked, updatedAt: stempel(now, p.concepts[id]?.updatedAt) } } }
+}
+
 /** Ersetzt die ganze Einstufung. */
 export function setPlacement(p: Progress, levels: Partial<Record<Topic, number>>, now: Date): Progress {
   return { ...p, placement: { levels, updatedAt: stempel(now, p.placement?.updatedAt) } }

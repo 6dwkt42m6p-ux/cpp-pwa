@@ -47,7 +47,7 @@ describe('Profil mit Paket', () => {
 
   it('speichert Schwerpunkt und Tellerrand-Anteil', async () => {
     const el = await zeige(<App />)
-    expect(titel(el)).toEqual(['Schwerpunkt', 'Einstufung', 'Darstellung', 'Inhalte', 'Abgleich', 'Lernstand'])
+    expect(titel(el)).toEqual(['Schwerpunkt', 'Einstufung', 'Darstellung', 'Fragen an Claude', 'Inhalte', 'Abgleich', 'Lernstand'])
     await setze(el.querySelector('select')!, 'p_b')
     expect(gespeichert()!.settings.profile_id).toBe('p_b')
     expect(haupt(el)).toContain('Zweites')

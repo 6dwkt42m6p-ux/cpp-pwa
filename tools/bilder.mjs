@@ -46,7 +46,9 @@ async function pruefe(seite, wo) {
 
 try {
   if (!appUrl.endsWith('/cpp-pwa/')) befunde.push(`Basispfad falsch: ${appUrl}`)
-  const mac = fotografiereMac({ web: ausMac, befunde }).catch(e => { befunde.push(`mac: ${e.message}`) })
+  // Der Mac-Teil kennt nur die Kennungen des künstlichen Pakets.
+  const mac = process.env.CPP_PAKET ? console.log('Mac-Betrieb ausgelassen: nur mit künstlichem Paket.')
+    : fotografiereMac({ web: ausMac, befunde }).catch(e => { befunde.push(`mac: ${e.message}`) })
   await Promise.all(Object.entries(BROWSER).map(async ([name, starte]) => { // beide Engines zugleich
     const browser = await starte()
     try {
@@ -138,6 +140,54 @@ try {
         await foto('abschluss')
         await zeigeSchritt('')
         await foto('uebersicht-nachher')
+
+        // Interview: Übersicht, Fragen, Simulation, Designfall, Zeitlimit vor dem Start, laufend und abgelaufen
+        const profilId = inhalt?.profiles[0].id ?? 'p_1'
+        const fall = inhalt?.cases.find(c => c.profiles.includes(profilId))?.id ?? 'f_1'
+        const mitZeit = inhalt?.exercises.find(e => e.time_limit_min)?.id ?? 'z_2'
+        const ansicht = async (detail) => {
+          await seite.goto(`${appUrl}#/interview${detail ? `/${detail}` : ''}`)
+          await seite.locator(detail ? '.ct-interview' : '.ct-interview-karten').waitFor()
+        }
+        const interviewFoto = async (name, ende) => {
+          await seite.locator('.ct-rolle').evaluate((r, u) => { r.scrollTop = u ? r.scrollHeight : 0 }, ende)
+          await pruefe(seite, `${variante} interview-${name}`)
+          await seite.screenshot({ path: `bilder/${variante}-interview-${name}.png` })
+        }
+        await ansicht('')
+        await interviewFoto('uebersicht')
+        const alle = seite.getByRole('switch', { name: 'Alle zeigen' })
+        if (await alle.count()) { await alle.check(); await seite.waitForTimeout(300) } // Schalter gleitet
+        await interviewFoto('uebersicht-ende', true)
+        await ansicht('frage')
+        await interviewFoto('frage')
+        await seite.getByRole('button', { name: 'Code prüfen' }).click()
+        await seite.getByLabel('Dein Code').fill('int x = 1;')
+        await drueck('Ansehen')
+        await interviewFoto('frage-code')
+        await ansicht('simulation')
+        await interviewFoto('simulation')
+        await ansicht(`fall:${fall}`)
+        await seite.getByLabel('Dein Entwurf').fill('Künstlicher Entwurf')
+        await interviewFoto('fall')
+        await drueck('Leitfragen und Rubrik')
+        await drueck('Musterantwort')
+        await drueck('Claude fragen')
+        await interviewFoto('fall-offen', true)
+        await ansicht(`zeit:${mitZeit}`)
+        await interviewFoto('zeit-start')
+        await seite.getByRole('button', { name: 'Start', exact: true }).click()
+        await interviewFoto('zeit-laeuft')
+        await interviewFoto('zeit-laeuft-ende', true)
+        const uhrOben = await seite.locator('.ct-uhr').boundingBox()
+        if (uhrOben.y < 0 || uhrOben.y > hoehe / 2) befunde.push(`${variante}: Uhr bleibt beim Scrollen nicht stehen`)
+        await seite.evaluate((id) => localStorage.setItem('cpp_zeitlimit', JSON.stringify({ [id]: Date.now() - 3_600_000 })), mitZeit)
+        await ansicht('')
+        await ansicht(`zeit:${mitZeit}`)
+        await seite.getByText('Zeit abgelaufen.').waitFor()
+        await interviewFoto('zeit-abgelaufen')
+        await drueck('Neu beginnen')
+        await interviewFoto('zeit-rueckfrage')
 
         const symbole = await seite.evaluate(async () => {
           const manifest = document.querySelector('link[rel="manifest"]').href
@@ -236,6 +286,19 @@ try {
         await seite.reload()
         await seite.getByText('Alles abgeglichen.').nth(1).waitFor()
         await karte('abgleich-mac')
+
+        // Fortschritt (T-050): Ende der Seite und aufgeklapptes Nachschlagen.
+        await kontext.unroute(appUrl)
+        await seite.goto(`${appUrl}#/fortschritt`)
+        await seite.reload()
+        await knopf(/Kurzvergleich/).waitFor()
+        await bild('fortschritt-ende', true)
+        await knopf(/Kurzvergleich/).click()
+        await knopf(/Spickzettel/).click()
+        await knopf(/Spickzettel/).evaluate(e => e.scrollIntoView({ block: 'start' }))
+        await pruefe(seite, `${variante} fortschritt-nachschlagen`)
+        await seite.screenshot({ path: `bilder/${variante}-fortschritt-nachschlagen.png` })
+        await bild('fortschritt-nachschlagen-ende', true)
         await kontext.close()
       }
     } finally {

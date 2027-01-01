@@ -7,6 +7,7 @@ import Segment from '../bausteine/Segment'
 import { evaluatePlacement } from '../../lib/planner'
 import { setPlacement } from '../../lib/progress'
 import AbgleichKarte from './AbgleichKarte'
+import ClaudeKarte from './ClaudeKarte'
 import EinstufungKarte from './EinstufungKarte'
 import Einstufungstest from './Einstufungstest'
 import InhalteKarte from './InhalteKarte'
@@ -70,6 +71,7 @@ export default function Profil({ app, gehe, darstellung, waehleDarstellung }: Be
       <Karte titel="Darstellung">
         <Segment label="Darstellung" optionen={WAHL} wert={darstellung} onWahl={waehleDarstellung} />
       </Karte>
+      {bundle?.prompts && <ClaudeKarte prompts={bundle.prompts} />}
       <InhalteKarte app={app} />
       <AbgleichKarte app={app} />
       <LernstandKarte app={app} />

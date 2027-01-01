@@ -47,7 +47,7 @@ export async function starteAttrappe({ web, port = 0, daten, inhalt = macPaket()
   const datei = name => daten && join(daten, name)
   const lies = name => daten && existsSync(datei(name)) ? readFileSync(datei(name), 'utf8') : null
   if (daten) mkdirSync(daten, { recursive: true })
-  const stand = { progress: lies('progress.json'), entwuerfe: JSON.parse(lies('entwuerfe.json') ?? '{}'), laeufe: [] }
+  const stand = { progress: lies('progress.json'), entwuerfe: JSON.parse(lies('entwuerfe.json') ?? '{}'), star: JSON.parse(lies('star.json') ?? '{}'), laeufe: [] }
   let laeuft = false
   const schreibe = (name, text) => { if (daten) writeFileSync(datei(name), text, { mode: 0o600 }) }
   const content = JSON.stringify(inhalt)
@@ -113,6 +113,18 @@ export async function starteAttrappe({ web, port = 0, daten, inhalt = macPaket()
       else eintrag[lang] = code
       stand.entwuerfe[id] = eintrag
       schreibe('entwuerfe.json', JSON.stringify(stand.entwuerfe))
+      return sende(204)
+    }
+    if (wie === 'GET /api/star') return sende(200, JSON.stringify(stand.star))
+    if (wie === 'PUT /api/star') {
+      const { id, note } = anfrageDaten ?? {}
+      const felder = ['title', 'situation', 'task', 'action', 'result']
+      if (typeof id !== 'string' || !id || (note !== null && !(felder.every(f => typeof note?.[f] === 'string') && note.title.trim()))) {
+        return fehler(400, 'Ungültige Notiz: Kennung, Titel oder ein Feld fehlt.')
+      }
+      if (note === null) delete stand.star[id]
+      else stand.star[id] = { ...Object.fromEntries(felder.map(f => [f, note[f]])), updatedAt: new Date().toISOString() }
+      schreibe('star.json', JSON.stringify(stand.star))
       return sende(204)
     }
     return fehler(404, 'Unbekannter Aufruf.')

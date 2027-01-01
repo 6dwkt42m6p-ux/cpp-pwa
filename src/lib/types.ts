@@ -14,8 +14,13 @@ export interface Exercise { id: string; chapter_id: string; lesson_id?: string; 
 export interface Card { id: string; lesson_id?: string; front: string; back: string; topic: Topic; level: number }
 export interface Profile { id: string; label: string; description: string; focus: Topic[]; weights: Record<Topic, number>; target_level: Record<Topic, number> }
 export interface PlacementQuestion { id: string; topic: Topic; level: number; question: string; options: string[]; answer_index: number; explanation: string }
-export interface Bundle { schema: 1; version: string; curriculum: Chapter[]; exercises: Exercise[]; cards: Card[]; cases: unknown[]
-  profiles: Profile[]; placement: PlacementQuestion[]; concepts: { id: string; label: string }[] }
+export interface Fall { id: string; title: string; profiles: string[]; prompt: string; guiding_questions: string[]; rubric: string[]; sample_answer: string }
+export type Vorlage = 'themen' | 'frage' | 'review' | 'uebersetzung' | 'vorbereitung' | 'simulation' | 'fazit' | 'fall' | 'fall_leer' | 'lektion' | 'uebung'
+export interface Prompts { rollen: Record<string, string>; themen: Partial<Record<Topic, string[]>>; hintergruende: string[]; beispielfragen: string[]
+  vorlagen: Record<Vorlage, string> }
+export interface Bundle { schema: 1; version: string; curriculum: Chapter[]; exercises: Exercise[]; cards: Card[]; cases: Fall[]
+  profiles: Profile[]; placement: PlacementQuestion[]; concepts: { id: string; label: string }[]
+  prompts?: Prompts; comparisons?: [c: string, cpp: string][] }
 
 // updatedAt: ISO-Zeit in UTC; danach führt merge.ts je Eintrag zusammen.
 export interface Progress { v: 1

@@ -14,5 +14,5 @@ export interface BereichProps {
   waehleDarstellung: (d: Darstellung) => void
 }
 
-/** Heute und Lernen stehen erst im Bild, wenn das Inhaltspaket da ist. */
+/** Alles außer Profil steht erst im Bild, wenn das Inhaltspaket da ist. */
 export type PaketBereichProps = BereichProps & { bundle: Bundle }

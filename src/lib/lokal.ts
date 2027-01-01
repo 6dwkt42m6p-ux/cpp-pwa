@@ -1,6 +1,7 @@
-// Inhalt: Mac-Betrieb: erkennt den lokalen Server an <meta name="cpp-lokal"> und kapselt die Aufrufe für Ausführen und Entwürfe.
+// Inhalt: Mac-Betrieb: erkennt den lokalen Server an <meta name="cpp-lokal"> und kapselt die Aufrufe für Ausführen, Entwürfe und STAR.
 // Einstieg: lokal (null am iPhone und im Netz), baueLokal.
 // Regeln: der Schlüssel steht nur im Kopf X-Cpp-Key. Entwürfe werden nacheinander geschrieben; Ungespeichertes bleibt im Speicher.
+// STAR-Geschichten gehen nur zwischen Fenster und lokalem Server hin und her: nie in localStorage, Lernstand, Prompt oder Log.
 
 export type RunSprache = 'cpp' | 'python'
 export interface RunAnfrage { code: string; lang: RunSprache; exercise_id?: string; runner?: 'gpp' | 'cuda_emu' }
@@ -11,6 +12,9 @@ export interface RunAntwort {
   feedback: string; expected: string
 }
 export type Entwuerfe = Record<string, Partial<Record<RunSprache, string>>>
+
+export interface StarNotiz { title: string; situation: string; task: string; action: string; result: string }
+export type StarGeschichten = Record<string, StarNotiz & { updatedAt: string }>
 
 /** Meldung ist ein deutscher Satz für die Oberfläche. */
 export class LokalFehler extends Error {
@@ -26,6 +30,8 @@ export function baueLokal(schluessel: string) {
   const kopf = (): Record<string, string> => ({ 'X-Cpp-Key': schluessel })
   let kette: Promise<unknown> = Promise.resolve()
   const offen = new Map<string, Offen>()
+  let starKette: Promise<unknown> = Promise.resolve()
+  let starLaeuft = 0
 
   async function ruf(pfad: string, o: RequestInit = {}, grenze = 15_000): Promise<Response> {
     let r: Response
@@ -88,6 +94,22 @@ export function baueLokal(schluessel: string) {
         alle[id] = eintrag
       }
       return alle
+    },
+
+    /** Liest erst, wenn alles Abgeschickte angekommen oder gescheitert ist. */
+    async star(): Promise<StarGeschichten> {
+      await starKette
+      return await (await ruf('/api/star')).json() as StarGeschichten
+    },
+
+    /** `note: null` löscht. `sofort` (Seite verschwindet): ohne Umweg, aber nie vor einem laufenden Speichern. */
+    speichereStar(id: string, note: StarNotiz | null, sofort = false): Promise<void> {
+      const body = JSON.stringify({ id, note })
+      const sende = async () => { await ruf('/api/star', { method: 'PUT', body, keepalive: sofort && body.length < KEEPALIVE_GRENZE }) }
+      const lauf = (sofort && starLaeuft === 0 ? sende() : starKette.then(sende)).finally(() => { starLaeuft-- })
+      starLaeuft++
+      starKette = Promise.allSettled([starKette, lauf])
+      return lauf
     },
   }
 }

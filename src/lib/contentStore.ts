@@ -2,11 +2,11 @@
 // Einstieg: loadCached, fetchBundle; Fehler sind PaketFehler mit Ursache und deutschem Satz.
 // Regeln: Am Mac (lib/lokal.ts) kommt das Paket ohne Token vom lokalen Server. Sonst: das Token steht nur im Authorization-Kopf, nie in URL, Log oder Meldung. Abgelegt wird erst nach bestandener Prüfung.
 
-import type { Bundle } from './types'
+import type { Bundle, Vorlage } from './types'
 import { legeAb, liesWert } from './ablage'
 import { lokal } from './lokal'
 import { TOPICS } from './planner'
-import { bool, egal, eins, kennung, liste, nullbar, objekt, optional, text, verzeichnis, zahl, ganz } from './pruefen'
+import { bool, eins, kennung, liste, nullbar, objekt, optional, text, verzeichnis, zahl, ganz } from './pruefen'
 
 const QUELLE = 'https://api.github.com/repos/6dwkt42m6p-ux/cpp-data/contents/content.json'
 const ABLAGE = 'content.json'
@@ -36,6 +36,8 @@ export class PaketFehler extends Error {
   }
 }
 
+const VORLAGEN: readonly Vorlage[] = ['themen', 'frage', 'review', 'uebersetzung', 'vorbereitung', 'simulation', 'fazit', 'fall', 'fall_leer',
+  'lektion', 'uebung']
 const thema = eins(...TOPICS)
 const jeThema = objekt(Object.fromEntries(TOPICS.map(t => [t, zahl])))
 const PAKET = objekt({
@@ -58,12 +60,19 @@ const PAKET = objekt({
     python: optional(objekt({ starter_code: text, solution: text, hints: liste(text) })),
   })),
   cards: liste(objekt({ id: kennung, lesson_id: optional(text), front: text, back: text, topic: thema, level: zahl })),
-  cases: liste(egal),
+  cases: liste(objekt({
+    id: kennung, title: text, profiles: liste(text), prompt: text, guiding_questions: liste(text), rubric: liste(text), sample_answer: text,
+  })),
   profiles: liste(objekt({ id: kennung, label: text, description: text, focus: liste(thema), weights: jeThema, target_level: jeThema })),
   placement: liste(objekt({
     id: kennung, topic: thema, level: zahl, question: text, options: liste(text), answer_index: ganz(0), explanation: text,
   })),
   concepts: liste(objekt({ id: kennung, label: text })),
+  prompts: optional(objekt({
+    rollen: verzeichnis(text), themen: verzeichnis(liste(text)), hintergruende: liste(text), beispielfragen: liste(text),
+    vorlagen: objekt(Object.fromEntries(VORLAGEN.map(v => [v, text]))),
+  })),
+  comparisons: optional(liste(liste(text))),
 })
 
 function pruefePaket(roh: string): Bundle {

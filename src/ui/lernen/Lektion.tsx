@@ -5,8 +5,10 @@ import { Suspense, useState } from 'react'
 import { neighbours, nextStep, type Step } from '../../lib/learningPath'
 import { lokal } from '../../lib/lokal'
 import { completeLesson, reopenLesson } from '../../lib/progress'
-import type { Lesson, Progress } from '../../lib/types'
+import { lektionPrompt } from '../../lib/prompts'
+import type { Lesson, Progress, Prompts } from '../../lib/types'
 import type { AppState } from '../../lib/useAppState'
+import ClaudeFragen from '../bausteine/ClaudeFragen'
 import Code, { type Sprache } from '../bausteine/Code'
 import Karte from '../bausteine/Karte'
 import Knopf from '../bausteine/Knopf'
@@ -138,9 +140,9 @@ function Beispiel({ id, code: cppCode, python, ausgabe }: { id: string; code: st
   )
 }
 
-interface Props { lektion: Lesson; schritt: Step; pfad: readonly Step[]; p: Progress; update: AppState['update']; oeffne: (s: Step) => void }
+interface Props { lektion: Lesson; schritt: Step; pfad: readonly Step[]; p: Progress; update: AppState['update']; oeffne: (s: Step) => void; prompts?: Prompts }
 
-export default function Lektion({ lektion, schritt, pfad, p, update, oeffne }: Props) {
+export default function Lektion({ lektion, schritt, pfad, p, update, oeffne, prompts }: Props) {
   const [wahl, setWahl] = useState<Abschnitt>('erklaerung')
   const abschnitte: { wert: Abschnitt; text: string }[] = [{ wert: 'erklaerung', text: 'Erklärung' }]
   const vergleich = Boolean(lektion.c_vs_cpp || lektion.architecture_overview || lektion.python?.code)
@@ -170,6 +172,8 @@ export default function Lektion({ lektion, schritt, pfad, p, update, oeffne }: P
       {wahl === 'beispiel' && (
         <Beispiel id={lektion.id} code={lektion.runnable_example!} python={lektion.python?.code} ausgabe={lektion.example_output} />
       )}
+      <ClaudeFragen prompts={prompts} hinweis="Der Prompt enthält den Text dieser Lektion."
+        baue={(x, hintergrund, frage) => lektionPrompt(x, lektion, hintergrund, frage)} />
       <Fuss zurueck={zurueck} oeffne={oeffne} mehr={
         <>
           <p className="ct-m">Als Nächstes: {danach.title}</p>

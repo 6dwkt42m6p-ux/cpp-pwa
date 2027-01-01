@@ -1,4 +1,4 @@
-// Inhalt: Hash-Adressen (#/heute, #/lernen[/lesson:<id>|exercise:<id>|summary:<id>], #/interview, #/fortschritt, #/profil).
+// Inhalt: Hash-Adressen (#/heute, #/lernen[/lesson:<id>|exercise:<id>|summary:<id>], #/interview[/frage|simulation|star|fall:<id>|zeit:<id>], #/fortschritt, #/profil).
 // Einstieg: parseHash, buildHash.
 // Herkunft: marathon-pwa/src/ui/shell/route.ts.
 
@@ -8,7 +8,7 @@ export interface Route { bereich: Bereich; detail?: string }
 const DETAIL: Record<Bereich, RegExp | null> = {
   heute: null,
   lernen: /^(lesson|exercise|summary):[\w.-]+$/,
-  interview: null,
+  interview: /^(frage|simulation|star|(fall|zeit):[\w.-]+)$/,
   fortschritt: null,
   profil: null,
 }

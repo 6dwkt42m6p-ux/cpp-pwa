@@ -18,6 +18,17 @@ export const paket = (version = 'f1'): Bundle => ({
   profiles: [{ id: 'p_a', label: 'Profil A', description: 'Künstlich', focus: ['cpp'], weights: jeThema(1), target_level: jeThema(2) }],
   placement: [{ id: 'q_a1', topic: 'cpp', level: 1, question: 'Frage?', options: ['a', 'b'], answer_index: 0, explanation: 'Darum' }],
   concepts: [{ id: 'b_a', label: 'Begriff A' }],
+  prompts: {
+    rollen: { p_a: 'Rolle A' }, themen: { cpp: ['Thema C: eins', 'Thema D'], adas: ['Thema E'] },
+    hintergruende: ['Hintergrund 1', 'Hintergrund 2'], beispielfragen: ['Beispielfrage 1', 'Beispielfrage 2'],
+    vorlagen: {
+      themen: 'ZUERST {{schwerpunkt}} DANN {{ergaenzend}}', frage: 'FRAGE {{hintergrund}}', review: 'REVIEW {{hintergrund}}',
+      uebersetzung: 'UEBERSETZUNG {{hintergrund}}', vorbereitung: 'VORBEREITUNG {{rolle}} {{hintergrund}} {{themen}}',
+      simulation: 'SIMULATION {{rolle}} {{hintergrund}} {{themen}} Start: {{einstieg}}', fazit: 'FAZIT {{rolle}}',
+      fall: 'FALL {{rolle}} {{titel}} {{aufgabe}} {{rubrik}} Entwurf: {{entwurf}}', fall_leer: '(leer)',
+      lektion: 'LEKTION {{hintergrund}} {{titel}} {{inhalt}}', uebung: 'UEBUNG {{hintergrund}} {{titel}} {{aufgabe}} Code: {{code}}',
+    },
+  },
 })
 
 export const TEST_TOKEN = 'github_pat_KUENSTLICH'

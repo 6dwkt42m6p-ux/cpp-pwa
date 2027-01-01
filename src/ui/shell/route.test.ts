@@ -17,6 +17,12 @@ describe('Route', () => {
       expect(parseHash(`#/lernen/${detail}`)).toEqual({ bereich: 'lernen', detail })
     }
   })
+  it('liest die Adressen im Interview', () => {
+    for (const detail of ['frage', 'simulation', 'star', 'fall:f_1', 'zeit:u_1']) {
+      expect(parseHash(`#/interview/${detail}`)).toEqual({ bereich: 'interview', detail })
+    }
+    expect(parseHash('#/interview/fall:')).toEqual({ bereich: 'interview' })
+  })
   it('verwirft ungültige Details', () => {
     expect(parseHash('#/lernen/quatsch')).toEqual({ bereich: 'lernen' })
     expect(parseHash('#/lernen/lesson:')).toEqual({ bereich: 'lernen' })

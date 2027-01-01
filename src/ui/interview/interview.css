@@ -1,0 +1,36 @@
+/* Bereich „Interview“. Farben nur aus ui.css; Listen und Linkknöpfe aus lernen.css. */
+.ct .ct-interview { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ct-interview-kopf { padding: 0 4px; overflow-wrap: anywhere; }
+.ct .ct-interview-kopf h2 { font-size: 24px; margin-top: 2px; }
+.ct-interview p, .ct-interview li { overflow-wrap: anywhere; }
+.ct-interview-profil { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding: 0 4px; }
+.ct-interview-profil p { min-width: 0; overflow-wrap: anywhere; }
+
+.ct-interview-karten { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.ct-interview-karten .ct-btn { margin-top: auto; }
+.ct .ct-interview-liste button { align-items: center; }
+.ct-interview-liste .ct-interview-text { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.ct-interview-liste svg { flex: none; color: var(--ct-mut); }
+.ct-interview-schalter { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 0 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.ct-interview-schalter input {
+  flex: none; position: relative; width: 50px; height: 30px; margin: 0; border-radius: 15px; cursor: pointer;
+  -webkit-appearance: none; appearance: none; background: var(--ct-mut); transition: background .2s ease;
+}
+.ct-interview-schalter input::before {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 12px; background: var(--ct-card); transition: transform .2s ease;
+}
+.ct-interview-schalter input:checked { background: var(--ct-gut); }
+.ct-interview-schalter input:checked::before { transform: translateX(20px); }
+
+/* Vier Arten passen auf dem iPhone nicht in eine Zeile. */
+@media (max-width: 599px) { .ct-interview-art .ct-segment { display: grid; grid-template-columns: 1fr 1fr; } }
+
+.ct .ct-uhr { position: sticky; top: 8px; z-index: 3; gap: 6px; box-shadow: var(--ct-schatten); }
+.ct-uhr-zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.ct-uhr-zeit { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; }
+.ct-uhr .ct-n { font-size: 28px; line-height: 1.1; }
+.ct .ct-uhr-ueber .ct-n { color: var(--ct-acc); }
+.ct .ct-uhr-gut .ct-n { color: var(--ct-gut); }
+.ct-uhr-ansage { font-size: 14px; font-weight: 600; }
+.ct-uhr-ansage:empty { display: none; }
+.ct-uhr .ct-rueckfrage { flex: 1 1 100%; }

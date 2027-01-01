@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { passExercise,
-  emptyProgress, parseProgress, completeLesson, reopenLesson, visitLesson, markExercise, answerCard, setPlacement,
+  emptyProgress, parseProgress, completeLesson, reopenLesson, visitLesson, markExercise, answerCard, setPlacement, setConcept,
   setSettings, setOpenUnit, closeUnit, erledigteUebungen,
 } from './progress'
 import type { PackedUnit, Progress } from './types'
@@ -166,5 +166,15 @@ describe('passExercise', () => {
   it('ändert nichts, wenn schon bestanden und nicht vorgemerkt', () => {
     const p = passExercise(emptyProgress(), 'u', jetzt)
     expect(passExercise(p, 'u', new Date('2027-01-03T08:00:00Z'))).toBe(p)
+  })
+})
+
+describe('setConcept', () => {
+  it('setzt und entfernt den Haken, auch bei nachgehender Uhr mit jüngerem Stempel', () => {
+    const an = setConcept(emptyProgress(), 'b_a', true, T2)
+    expect(an.concepts).toEqual({ b_a: { checked: true, updatedAt: I2 } })
+    const aus = setConcept(an, 'b_a', false, T1)
+    expect(aus.concepts.b_a.checked).toBe(false)
+    expect(aus.concepts.b_a.updatedAt > I2).toBe(true)
   })
 })
