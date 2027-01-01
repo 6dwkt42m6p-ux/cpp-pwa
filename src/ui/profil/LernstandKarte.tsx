@@ -26,7 +26,8 @@ function name(s: Sicherung): string {
 }
 
 export default function LernstandKarte({ app }: { app: AppState }) {
-  const { progress, lernstand, status } = app
+  const { progress, lernstand, status, abgleich } = app
+  const mitAbgleich = status.hatToken || abgleich.mac !== null
   const auswahl = useRef<HTMLInputElement>(null)
   const [import_, setImport] = useState<{ text: string; umfang: string } | null>(null)
   const [meldung, setMeldung] = useState<{ text: string; fehler?: boolean } | null>(null)
@@ -64,13 +65,14 @@ export default function LernstandKarte({ app }: { app: AppState }) {
     <Karte titel="Lernstand">
       <p>{umfang(progress)}</p>
       <p className="ct-m">
-        Er liegt nur auf diesem Gerät. {status.dauerhaft === false && 'Das Gerät darf ihn bei Platzmangel löschen. '}Sichere ihn ab und zu als Datei.
+        {mitAbgleich ? 'Er wird abgeglichen, siehe „Abgleich“. ' : 'Er liegt nur auf diesem Gerät. '}{status.dauerhaft === false && 'Das Gerät darf ihn bei Platzmangel löschen. '}Sichere ihn ab und zu als Datei.
       </p>
       <Knopf zweit onClick={() => herausgeben(`cpp-lernstand-${heute()}.json`, lernstand.exportText())}>Als Datei sichern</Knopf>
       <input ref={auswahl} type="file" accept=".json,application/json" hidden onChange={gewaehlt} aria-label="Lernstand-Datei" />
       {import_ ? (
         <div className="ct-rueckfrage" role="group" aria-label="Lernstand ersetzen">
           <p>In der Datei: {import_.umfang}. Damit den jetzigen Lernstand ersetzen? Er wird vorher gesichert.</p>
+          {mitAbgleich && <p>Der Abgleich führt die Datei danach mit dem abgelegten Lernstand zusammen: Jüngere Einträge von dort kommen zurück, Bestandenes bleibt bestanden.</p>}
           <div className="ct-knoepfe">
             <Knopf onClick={() => ersetzen(import_.text)}>Ja, ersetzen</Knopf>
             <Knopf zweit onClick={() => setImport(null)}>Abbrechen</Knopf>

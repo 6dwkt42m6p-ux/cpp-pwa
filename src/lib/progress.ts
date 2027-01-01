@@ -4,10 +4,21 @@
 
 import type { PackedUnit, Progress, Topic } from './types'
 import { answerCard as kartenregel, DEFAULT_PROFILE_ID, DEFAULT_TELLERRAND_PCT, MAX_TELLERRAND_PCT, TOPICS } from './planner'
-import { bool, eins, ganz, kennung, liste, nullbar, objekt, tag, text, verzeichnis, zeitpunkt, type Pruefer } from './pruefen'
+import { bool, eins, ganz, kennung, liste, nullbar, objekt, optional, tag, text, verzeichnis, zeitpunkt, type Pruefer } from './pruefen'
 
 /** „Nie geändert“: verliert beim späteren Zusammenführen gegen jede echte Änderung. */
 const NIE = new Date(0).toISOString()
+
+/** Zeitstempel einer Änderung: nie vor dem bisherigen, sonst verlöre sie nach einer vorgehenden Uhr beim Abgleich. */
+export const stempel = (now: Date, bisher = NIE): string => new Date(Math.max(now.getTime(), Date.parse(bisher) + 1)).toISOString()
+
+/** Wann lastCompletedLesson gesetzt wurde; '' ohne. lastCompletedAt steht nur da, wenn es vom Eintrag der Lektion abweicht. */
+export const letzteZeit = (p: Progress): string => p.lastCompletedLesson === null ? ''
+  : p.lastCompletedAt ?? p.lessons[p.lastCompletedLesson]?.updatedAt ?? NIE
+
+export const mitLetzter = (p: Progress, id: string | null, zeit: string): Progress => ({
+  ...p, lastCompletedLesson: id, lastCompletedAt: id === null || zeit === (p.lessons[id]?.updatedAt ?? NIE) ? undefined : zeit,
+})
 
 /** Signatur von planner.answerCard; `known` = gewusst. */
 export type Kartenregel = (state: { box: number; due: string } | null, known: boolean, today: string) => { box: number; due: string }
@@ -31,7 +42,7 @@ const FORM = objekt({
   concepts: verzeichnis(objekt({ checked: bool, updatedAt: zeitpunkt })),
   placement: nullbar(objekt({ levels: verzeichnis(ganz(0), eins(...TOPICS)), updatedAt: zeitpunkt })),
   settings: objekt({ profile_id: kennung, tellerrand_pct: ganz(0, MAX_TELLERRAND_PCT), updatedAt: zeitpunkt }),
-  lastCompletedLesson: nullbar(text),
+  lastCompletedLesson: nullbar(text), lastCompletedAt: optional(zeitpunkt),
   openUnit: nullbar(objekt({
     unit_id: kennung, card_ids: liste(text), lesson_id: nullbar(text), lesson_reason: nullbar(text),
     exercise_id: nullbar(text), signature: signatur,
@@ -47,15 +58,18 @@ export function parseProgress(raw: string | null): Progress {
 }
 
 export function completeLesson(p: Progress, id: string, now: Date): Progress {
-  const t = now.toISOString()
-  return { ...p, lessons: { ...p.lessons, [id]: { completed: true, last_accessed: t, updatedAt: t } }, lastCompletedLesson: id }
+  const t = stempel(now, p.lessons[id]?.updatedAt)
+  const neu = { ...p, lessons: { ...p.lessons, [id]: { completed: true, last_accessed: t, updatedAt: t } } }
+  const davor = letzteZeit(p)
+  return mitLetzter(neu, id, davor < t ? t : stempel(now, davor))
 }
 
 /** Haken zurücknehmen; lastCompletedLesson bleibt wie in der Vorlage stehen. */
 export function reopenLesson(p: Progress, id: string, now: Date): Progress {
   if (!p.lessons[id]) return p
-  const t = now.toISOString()
-  return { ...p, lessons: { ...p.lessons, [id]: { completed: false, last_accessed: t, updatedAt: t } } }
+  const t = stempel(now, p.lessons[id].updatedAt)
+  const neu = { ...p, lessons: { ...p.lessons, [id]: { completed: false, last_accessed: t, updatedAt: t } } }
+  return p.lastCompletedLesson === id ? mitLetzter(neu, id, letzteZeit(p)) : neu
 }
 
 /** updatedAt bleibt: bloßes Ansehen darf beim Zusammenführen keinen Haken von einem anderen Gerät schlagen. */
@@ -64,9 +78,11 @@ export function visitLesson(p: Progress, id: string, now: Date): Progress {
   return { ...p, lessons: { ...p.lessons, [id]: { ...alt, last_accessed: now.toISOString() } } }
 }
 
+/** Bestandenes bleibt bestanden und wird nicht vorgemerkt. */
 export function markExercise(p: Progress, id: string, marked: boolean, now: Date): Progress {
-  const passed = p.exercises[id]?.passed ?? false
-  return { ...p, exercises: { ...p.exercises, [id]: { passed, marked, updatedAt: now.toISOString() } } }
+  const alt = p.exercises[id]
+  const passed = alt?.passed ?? false
+  return { ...p, exercises: { ...p.exercises, [id]: { passed, marked: marked && !passed, updatedAt: stempel(now, alt?.updatedAt) } } }
 }
 
 /** Eine heute schon beantwortete Karte bleibt unverändert. */
@@ -75,16 +91,16 @@ export function answerCard(p: Progress, id: string, known: boolean, today: strin
   const alt = p.cards[id] ?? null
   if (alt && alt.due > today) return p
   const { box, due } = regel(alt, known, today)
-  return { ...p, cards: { ...p.cards, [id]: { box, due, updatedAt: now.toISOString() } } }
+  return { ...p, cards: { ...p.cards, [id]: { box, due, updatedAt: stempel(now, alt?.updatedAt) } } }
 }
 
 /** Ersetzt die ganze Einstufung. */
 export function setPlacement(p: Progress, levels: Partial<Record<Topic, number>>, now: Date): Progress {
-  return { ...p, placement: { levels, updatedAt: now.toISOString() } }
+  return { ...p, placement: { levels, updatedAt: stempel(now, p.placement?.updatedAt) } }
 }
 
 export function setSettings(p: Progress, patch: Partial<Pick<Progress['settings'], 'profile_id' | 'tellerrand_pct'>>, now: Date): Progress {
-  const neu = { ...p.settings, ...patch, updatedAt: now.toISOString() }
+  const neu = { ...p.settings, ...patch, updatedAt: stempel(now, p.settings.updatedAt) }
   const pct = Number.isFinite(neu.tellerrand_pct) ? neu.tellerrand_pct : p.settings.tellerrand_pct
   return { ...p, settings: { ...neu, tellerrand_pct: Math.max(0, Math.min(MAX_TELLERRAND_PCT, Math.round(pct))) } }
 }

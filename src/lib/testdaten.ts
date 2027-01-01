@@ -53,3 +53,34 @@ export function stubAblage({ voll = false } = {}) {
 
 export const antwort = (inhalt: unknown, status = 200, kopf: Record<string, string> = {}) =>
   new Response(status === 304 ? null : typeof inhalt === 'string' ? inhalt : JSON.stringify(inhalt), { status, headers: kopf })
+
+export interface FernDatei { text: string; sha: string }
+/** GitHub im Kleinen: progress.json mit sha, alles andere geht an `sonst`. `stoere` darf vor (`vor`) oder nach dem Ausführen eingreifen. */
+export function stubGithub(sonst: (url: string, o?: RequestInit) => Promise<Response> = async () => antwort('', 404)) {
+  const g = {
+    datei: null as FernDatei | null,
+    abrufe: [] as string[],
+    stoere: null as ((art: string, wann: 'vor' | 'nach') => Response | void | Promise<Response | void>) | null,
+    setze(text: string) { g.datei = { text, sha: `s${++nr}` } },
+  }
+  let nr = 0
+  vi.stubGlobal('fetch', async (url: string, o: RequestInit = {}) => {
+    if (!url.endsWith('/progress.json')) return sonst(url, o)
+    const art = o.method ?? 'GET'
+    g.abrufe.push(art)
+    const vor = await g.stoere?.(art, 'vor')
+    if (vor) return vor
+    let r: Response
+    if (art === 'GET') {
+      r = g.datei ? antwort({ encoding: 'base64', sha: g.datei.sha,
+        content: Buffer.from(g.datei.text).toString('base64').replace(/(.{60})/g, '$1\n') }) : antwort('{}', 404)
+    } else {
+      const { sha, content } = JSON.parse(o.body as string) as { sha?: string; content: string }
+      if (g.datei && !sha) r = antwort({ message: 'Invalid request. "sha" wasn\'t supplied.' }, 422)
+      else if (sha !== g.datei?.sha) r = antwort({ message: 'does not match' }, 409)
+      else { g.setze(Buffer.from(content, 'base64').toString()); r = antwort({ content: { sha: g.datei!.sha } }) }
+    }
+    return await g.stoere?.(art, 'nach') ?? r
+  })
+  return g
+}

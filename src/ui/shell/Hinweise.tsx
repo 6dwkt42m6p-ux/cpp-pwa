@@ -2,6 +2,7 @@
 // Regeln: fehlendes Netz ist kein Hinweis, die App läuft dann mit dem gespeicherten Paket.
 
 import Knopf from '../bausteine/Knopf'
+import { zuTun } from '../../lib/abgleich'
 import type { AppState } from '../../lib/useAppState'
 import type { Bereich } from './route'
 
@@ -13,6 +14,10 @@ const PROBLEM = {
 
 export default function Hinweise({ app, bereich, zumProfil }: { app: AppState; bereich: Bereich; zumProfil: () => void }) {
   const { problem, sicherungen, paketFehler, paketNurJetzt } = app.status
+  const paketHinweis = app.bundle && paketFehler && ['token', 'zugriff', 'version', 'format'].includes(paketFehler.art)
+  const { mac, github } = app.abgleich
+  const abgleichFehler = [mac?.fehler ?? null, github.fehler].find(f => zuTun(f)
+    && !(f === github.fehler && paketHinweis && paketFehler.art === f?.art)) // ein Token-Hinweis genügt
   const profilKnopf = bereich !== 'profil' && <Knopf zweit onClick={zumProfil}>Zum Profil</Knopf>
   return (
     <>
@@ -31,9 +36,15 @@ export default function Hinweise({ app, bereich, zumProfil }: { app: AppState; b
           {profilKnopf}
         </div>
       )}
-      {app.bundle && paketFehler && ['token', 'zugriff', 'version', 'format'].includes(paketFehler.art) && profilKnopf && (
+      {paketHinweis && profilKnopf && (
         <div className="ct-hinweis" role="status">
           <p>{paketFehler.message} Die gespeicherten Inhalte funktionieren weiter.</p>
+          {profilKnopf}
+        </div>
+      )}
+      {abgleichFehler && profilKnopf && (
+        <div className="ct-hinweis" role="status">
+          <p>Der Lernstand wird gerade nicht abgeglichen. Was zu tun ist, steht im Profil.</p>
           {profilKnopf}
         </div>
       )}

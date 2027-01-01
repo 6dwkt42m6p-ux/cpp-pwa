@@ -15,6 +15,7 @@ Allgemeine Regeln: `../CLAUDE.md`. Konzept und Plan liegen unter `docs/` im Proj
 - `src/lib/` Logik (`types.ts` Datenformen, `ansicht.ts` Darstellung); `src/ui/` zeigt nur an.
 - `src/lib/` Daten: `progress.ts` (reine Funktionen am Lernstand), `progressStore.ts` (localStorage, Sicherungen, Import), `contentStore.ts`
   (Paket und Token), `useAppState.ts` (bündelt alles, einmal in `App.tsx`; Bereiche bekommen `app`). `pruefen.ts` prüft fremdes JSON.
+- `src/lib/` Abgleich: `merge.ts` (je Eintrag), `gegenstelle.ts` (GitHub `progress.json`, Datei am Mac), `abgleich.ts` (Ablauf, Auslöser), `useAbgleich.ts`.
 - `src/ui/shell/` Rahmen (`App.tsx`, Route, `ui.css`), `src/ui/bausteine/` Karte, Knopf, Segment, Icon, Detailfeld, Kennzahl, Anteil, Code, Markdown.
 - `src/ui/{heute,lernen,interview,fortschritt,profil}/` je Bereich.
 - `muster.html` + `src/muster/`: Bausteine mit künstlichen Texten, nur Entwicklung, nicht im Build.
@@ -30,6 +31,7 @@ Allgemeine Regeln: `../CLAUDE.md`. Konzept und Plan liegen unter `docs/` im Proj
 - `lib/planner.ts` und `lib/learningPath.ts` folgen den Python-Modulen in `../CppLearning` (Referenz). Änderung dort zuerst, dann
   `python3 ../CppLearning/tools/gen_logic_fixtures.py --out src/lib/fixtures/logik.json`; die Datei nie von Hand ändern.
 - Lernstand nur über `app.update(p => ...)` ändern, nie direkt in den localStorage; Unlesbares wird gesichert, nie überschrieben.
+- Neues Feld im Lernstand: `types.ts`, `FORM` in `progress.ts` und `merge.ts` (kommutativ, assoziativ, idempotent); Zeitstempel über `stempel()`.
 - Das Token steht nur im Authorization-Kopf: nie in URL, Log, Meldung oder Export. Neues Feld im Paket: `types.ts` und Prüfung in `contentStore.ts`.
 
 ## Befehle

@@ -52,8 +52,8 @@ describe('Lektionen', () => {
 })
 
 describe('Übungen', () => {
-  it('vormerken behält Bestandenes', () => {
-    expect(markExercise(voll(), 'u_a1', true, T2).exercises.u_a1).toEqual({ passed: true, marked: true, updatedAt: I2 })
+  it('vormerken behält Bestandenes und merkt es nicht vor', () => {
+    expect(markExercise(voll(), 'u_a1', true, T2).exercises.u_a1).toEqual({ passed: true, marked: false, updatedAt: I2 })
     expect(markExercise(voll(), 'u_a2', true, T2).exercises.u_a2).toEqual({ passed: false, marked: true, updatedAt: I2 })
   })
   it('Vorgemerktes zählt als erledigt', () => {
@@ -107,6 +107,26 @@ describe('Tageseinheit', () => {
     expect(closeUnit(ohne, T1)).toBe(ohne)
     const leer = setOpenUnit(emptyProgress(), einheit({ card_ids: [], lesson_id: null }))
     expect(closeUnit(leer, T1)).toBe(leer)
+  })
+})
+
+describe('Falsch gehende Uhr', () => {
+  const frueher = new Date('2026-02-01T10:00:00.000Z')
+  const knapp = '2026-03-01T10:00:00.001Z'
+  it('jede Änderung ist jünger als der bisherige Eintrag', () => {
+    const p = voll()
+    expect(completeLesson(p, 'l_a1', frueher).lessons.l_a1.updatedAt).toBe(knapp)
+    expect(reopenLesson(p, 'l_a1', frueher).lessons.l_a1.updatedAt).toBe(knapp)
+    expect(markExercise(p, 'u_a1', true, frueher).exercises.u_a1.updatedAt).toBe(knapp)
+    expect(answerCard(p, 'c_a1', true, '2026-03-04', frueher).cards.c_a1.updatedAt).toBe(knapp)
+    expect(setPlacement(p, {}, frueher).placement!.updatedAt).toBe(knapp)
+    expect(setSettings(setSettings(p, {}, T1), {}, frueher).settings.updatedAt).toBe(knapp)
+  })
+  it('zuletzt Abgeschlossenes merkt seine eigene Zeit, wenn sie vom Eintrag abweicht', () => {
+    expect(completeLesson(voll(), 'l_a2', T2).lastCompletedAt).toBeUndefined()
+    expect(completeLesson(voll(), 'l_a2', frueher)).toMatchObject({ lastCompletedLesson: 'l_a2', lastCompletedAt: knapp })
+    expect(reopenLesson(voll(), 'l_a1', T2).lastCompletedAt).toBe(I1)
+    expect(completeLesson(reopenLesson(voll(), 'l_a1', T2), 'l_a1', T2).lastCompletedAt).toBeUndefined()
   })
 })
 
