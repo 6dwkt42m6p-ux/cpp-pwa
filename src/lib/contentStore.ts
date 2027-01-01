@@ -16,7 +16,7 @@ const SATZ = {
   offline: 'Keine Verbindung zu GitHub. Prüfe deine Internetverbindung und versuche es noch einmal.',
   zeit: 'Das Laden hat zu lange gedauert. Versuche es mit besserer Verbindung noch einmal.',
   token: 'GitHub lehnt das Token ab. Es ist falsch kopiert, abgelaufen oder gelöscht. Lege ein neues an.',
-  zugriff: 'Das Token hat keinen Zugriff auf die Inhalte. Wähle beim Anlegen das Repo cpp-data und bei Contents „Read-only“.',
+  zugriff: 'Das Token hat keinen Zugriff auf die Inhalte. Wähle beim Anlegen das Repo cpp-data und bei „Contents“ die Stufe „Read and write“.',
   limit: 'GitHub nimmt gerade keine weiteren Abrufe an. Versuche es in einer Stunde noch einmal.',
   server: 'GitHub antwortet gerade mit einem Fehler. Versuche es später noch einmal.',
   format: 'Das geladene Inhaltspaket ist beschädigt oder unvollständig. Es wurde nicht übernommen.',

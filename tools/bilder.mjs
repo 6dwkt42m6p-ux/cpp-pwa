@@ -47,11 +47,12 @@ try {
       for (const [breite, hoehe] of GROESSEN) for (const thema of THEMEN) {
         const kontext = await browser.newContext({ viewport: { width: breite, height: hoehe }, deviceScaleFactor: 1, locale: 'de-DE', serviceWorkers: 'block' })
         const abrufe = []
-        await stellePaketBereit(kontext, abrufe)
+        const fern = {}
+        await stellePaketBereit(kontext, abrufe, fern)
         await kontext.addInitScript(t => localStorage.setItem('cpp_darstellung', t), thema)
         const seite = await kontext.newPage()
         const variante = `${name}-${breite}-${thema}`
-        seite.on('console', m => { if (m.type() === 'error' && !m.text().includes('401')) befunde.push(`${variante}: ${m.text()}`) })
+        seite.on('console', m => { if (m.type() === 'error' && !/401|403|404/.test(m.text())) befunde.push(`${variante}: ${m.text()}`) })
         seite.on('pageerror', e => befunde.push(`${variante}: ${e.message}`))
 
         await seite.goto(appUrl)
@@ -67,6 +68,7 @@ try {
         await feld.fill(TOKEN)
         await absenden.click()
         await feld.waitFor({ state: 'detached' })
+        await seite.waitForLoadState('networkidle')
         await seite.reload() // zweiter Start: Paket aus der Ablage, Nachfrage mit ETag
         await seite.locator('h1').waitFor()
         await seite.waitForTimeout(300)
@@ -141,6 +143,10 @@ try {
           if (!weg.includes('/cpp-pwa/') || !art.startsWith('image/')) befunde.push(`${variante}: Symbol fehlt: ${weg} (${art})`)
         }
 
+        // Erst abgleichen: sonst sendet die App beim Verlassen, und WebKit meldet den abgebrochenen Abruf als Fehler.
+        await seite.goto(`${appUrl}#/profil`)
+        await seite.getByRole('button', { name: 'Jetzt abgleichen' }).click()
+        await seite.getByText('Alles abgeglichen.').waitFor()
         await seite.goto(musterUrl)
         await seite.locator('.ct-code').first().waitFor()
         const mass = await pruefe(seite, `${variante} muster`)
@@ -193,6 +199,36 @@ try {
         await knopf('Auswerten').click()
         await seite.getByRole('heading', { name: 'Dein Startpunkt' }).waitFor()
         await seite.screenshot({ path: `bilder/${variante}-profil-startpunkt.png` })
+
+        // Karte „Abgleich“: abgeglichen, Token nur lesend, Hinweis in „Heute“, beide Gegenstellen am Mac.
+        const karte = async (ansicht) => {
+          const k = seite.locator('.ct-karte', { has: seite.getByRole('heading', { name: 'Abgleich', exact: true }) })
+          await k.evaluate(e => e.scrollIntoView({ block: 'center' }))
+          await pruefe(seite, `${variante} ${ansicht}`)
+          await seite.screenshot({ path: `bilder/${variante}-${ansicht}.png` })
+        }
+        await knopf('Jetzt abgleichen').click()
+        await seite.getByText('Alles abgeglichen.').waitFor()
+        await karte('abgleich')
+        fern.nurLesen = true
+        await seite.getByRole('slider').press('ArrowRight')
+        await knopf('Jetzt abgleichen').click()
+        await seite.getByText('Das Token darf nur lesen.').waitFor()
+        await karte('abgleich-nur-lesen')
+        await seite.goto(`${appUrl}#/heute`)
+        await seite.getByText('wird gerade nicht abgeglichen').waitFor()
+        await bild('abgleich-hinweis')
+        fern.nurLesen = false
+        await kontext.route('**/api/progress', r => r.request().method() === 'GET'
+          ? r.fulfill({ status: 404, body: '{}' }) : r.fulfill({ status: 204, headers: { etag: '"m1"' } }))
+        await kontext.route(appUrl, async r => {
+          const antwort = await r.fetch()
+          await r.fulfill({ response: antwort, body: (await antwort.text()).replace('</head>', '<meta name="cpp-lokal" content="KUENSTLICH"></head>') })
+        })
+        await seite.goto(`${appUrl}#/profil`)
+        await seite.reload()
+        await seite.getByText('Alles abgeglichen.').nth(1).waitFor()
+        await karte('abgleich-mac')
         await kontext.close()
       }
     } finally {

@@ -1,4 +1,4 @@
-// Inhalt: Bereich „Profil“: Schwerpunkt, Einstufung, Darstellung, Inhalte mit Token, Lernstand.
+// Inhalt: Bereich „Profil“: Schwerpunkt, Einstufung, Darstellung, Inhalte mit Token, Abgleich, Lernstand.
 // Regeln: ohne Inhaltspaket fehlen Schwerpunkt und Einstufung.
 
 import { useEffect, useRef, useState } from 'react'
@@ -6,6 +6,7 @@ import Karte from '../bausteine/Karte'
 import Segment from '../bausteine/Segment'
 import { evaluatePlacement } from '../../lib/planner'
 import { setPlacement } from '../../lib/progress'
+import AbgleichKarte from './AbgleichKarte'
 import EinstufungKarte from './EinstufungKarte'
 import Einstufungstest from './Einstufungstest'
 import InhalteKarte from './InhalteKarte'
@@ -70,6 +71,7 @@ export default function Profil({ app, gehe, darstellung, waehleDarstellung }: Be
         <Segment label="Darstellung" optionen={WAHL} wert={darstellung} onWahl={waehleDarstellung} />
       </Karte>
       <InhalteKarte app={app} />
+      <AbgleichKarte app={app} />
       <LernstandKarte app={app} />
     </>
   )
