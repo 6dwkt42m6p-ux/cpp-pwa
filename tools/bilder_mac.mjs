@@ -18,7 +18,8 @@ export async function fotografiereMac({ web, befunde }) {
         await kontext.route(u => !u.href.startsWith(server.url), route => { fremd.push(route.request().url()); return route.abort() })
         await kontext.addInitScript(t => localStorage.setItem('cpp_darstellung', t), thema)
         const seite = await kontext.newPage()
-        seite.on('console', m => { if (m.type() === 'error') befunde.push(`${variante}: ${m.text()}`) })
+        // 404 auf /api/progress ist beim ersten Start richtig: Es gibt noch keinen Lernstand.
+        seite.on('console', m => { if (m.type() === 'error' && !m.location().url.endsWith('/api/progress')) befunde.push(`${variante}: ${m.text()}`) })
         seite.on('pageerror', e => befunde.push(`${variante}: ${e.message}`))
         const pruefe = (bedingung, satz) => { if (!bedingung) befunde.push(`${variante}: ${satz}`) }
         const knopf = name => seite.getByRole('button', { name, exact: typeof name === 'string' }).first()
