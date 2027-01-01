@@ -13,6 +13,8 @@ Allgemeine Regeln: `../CLAUDE.md`. Konzept und Plan liegen unter `docs/` im Proj
 ## Aufbau
 
 - `src/lib/` Logik (`types.ts` Datenformen, `ansicht.ts` Darstellung); `src/ui/` zeigt nur an.
+- `src/lib/` Daten: `progress.ts` (reine Funktionen am Lernstand), `progressStore.ts` (localStorage, Sicherungen, Import), `contentStore.ts`
+  (Paket und Token), `useAppState.ts` (bündelt alles, einmal in `App.tsx`; Bereiche bekommen `app`). `pruefen.ts` prüft fremdes JSON.
 - `src/ui/shell/` Rahmen (`App.tsx`, Route, `ui.css`), `src/ui/bausteine/` Karte, Knopf, Segment, Icon, Detailfeld, Kennzahl, Anteil, Code, Markdown.
 - `src/ui/{heute,lernen,interview,fortschritt,profil}/` je Bereich.
 - `muster.html` + `src/muster/`: Bausteine mit künstlichen Texten, nur Entwicklung, nicht im Build.
@@ -25,6 +27,8 @@ Allgemeine Regeln: `../CLAUDE.md`. Konzept und Plan liegen unter `docs/` im Proj
 - `index.html` setzt die Darstellung vor dem ersten Bild und spiegelt `lib/ansicht.ts` (Test).
 - Pfade zu `public/` in `index.html` mit `%BASE_URL%`.
 - Logik test-first.
+- Lernstand nur über `app.update(p => ...)` ändern, nie direkt in den localStorage; Unlesbares wird gesichert, nie überschrieben.
+- Das Token steht nur im Authorization-Kopf: nie in URL, Log, Meldung oder Export. Neues Feld im Paket: `types.ts` und Prüfung in `contentStore.ts`.
 
 ## Befehle
 
@@ -33,6 +37,7 @@ export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
 npm run dev                                   # http://localhost:5173, Bausteine: /muster.html
 npm run lint && npm test && npm run build     # Gate
 npm run bilder                                # headless WebKit + Chromium, 390 und 1440, Dunkel/Hell -> bilder/; prüft Layout und Basispfad
+CPP_PAKET=/pfad/content.json npm run bilder   # dasselbe mit echtem Inhaltspaket (nie ins Repo kopieren)
 npm run symbol                                # PNG-Symbole aus public/icons/icon.svg neu erzeugen
 ```
 

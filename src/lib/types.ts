@@ -3,7 +3,7 @@
 
 export type Topic = 'grundlagen' | 'cpp' | 'architektur' | 'cuda' | 'adas' | 'interview'
 export interface Lesson { id: string; title: string; topic: Topic; level: number; explanation: string; key_points: string[]
-  automotive_analogy?: string; c_vs_cpp?: { c_code: string; cpp_code: string }; python?: { code: string; note: string }
+  automotive_analogy?: string; c_vs_cpp?: { c_code: string; cpp_code: string; cpp_modern?: string }; python?: { code?: string; note: string }
   runnable_example?: string | null; example_output?: string | null
   architecture_overview?: { cpu: string; gpu: string; when_gpu: string }; memory_hierarchy?: Record<string, string> }
 export interface Chapter { id: string; chapter: number; label?: string; title: string; subtitle?: string; description?: string

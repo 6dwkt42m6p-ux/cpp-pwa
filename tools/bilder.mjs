@@ -1,9 +1,11 @@
 // `npm run bilder`: baut wie in Actions (Basispfad /cpp-pwa/), fotografiert headless nach bilder/ und prüft dabei
-// Basispfad, Symbole, Konsolenfehler und dass die Seite nie waagerecht scrollt. Exitcode 1 bei Befund.
+// Basispfad, Symbole, Konsolenfehler, Einrichtung samt erneutem Start und dass die Seite nie waagerecht scrollt.
+// Exitcode 1 bei Befund. Mit echtem Inhaltspaket: CPP_PAKET=/pfad/content.json npm run bilder
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { BROWSER } from './browser.mjs'
+import { stellePaketBereit, TOKEN } from './paket.mjs'
 
 process.env.GITHUB_ACTIONS = 'true' // vor dem Import der Vite-Konfiguration
 const { build, preview, createServer } = await import('vite')
@@ -43,12 +45,34 @@ try {
     const browser = await starte()
     try {
       for (const [breite, hoehe] of GROESSEN) for (const thema of THEMEN) {
-        const kontext = await browser.newContext({ viewport: { width: breite, height: hoehe }, deviceScaleFactor: 1, locale: 'de-DE' })
+        const kontext = await browser.newContext({ viewport: { width: breite, height: hoehe }, deviceScaleFactor: 1, locale: 'de-DE', serviceWorkers: 'block' })
+        const abrufe = []
+        await stellePaketBereit(kontext, abrufe)
         await kontext.addInitScript(t => localStorage.setItem('cpp_darstellung', t), thema)
         const seite = await kontext.newPage()
         const variante = `${name}-${breite}-${thema}`
-        seite.on('console', m => { if (m.type() === 'error') befunde.push(`${variante}: ${m.text()}`) })
+        seite.on('console', m => { if (m.type() === 'error' && !m.text().includes('401')) befunde.push(`${variante}: ${m.text()}`) })
         seite.on('pageerror', e => befunde.push(`${variante}: ${e.message}`))
+
+        await seite.goto(appUrl)
+        const feld = seite.getByLabel('Token')
+        const absenden = seite.getByRole('button', { name: 'Prüfen und laden' })
+        await feld.waitFor()
+        await pruefe(seite, `${variante} einrichtung`)
+        await seite.screenshot({ path: `bilder/${variante}-einrichtung.png` })
+        await feld.fill('github_pat_ABGELAUFEN')
+        await absenden.click()
+        await seite.getByRole('alert').waitFor()
+        await seite.screenshot({ path: `bilder/${variante}-einrichtung-fehler.png` })
+        await feld.fill(TOKEN)
+        await absenden.click()
+        await feld.waitFor({ state: 'detached' })
+        await seite.reload() // zweiter Start: Paket aus der Ablage, Nachfrage mit ETag
+        await seite.locator('h1').waitFor()
+        await seite.waitForTimeout(300)
+        const folge = abrufe.map(a => `${a.status}${a.etag ? ' mit ETag' : ''}`).join()
+        if (folge !== '401,200,200 mit ETag') befunde.push(`${variante}: Abrufe unerwartet: ${folge}`)
+        if (abrufe.some(a => a.url.includes('github_pat'))) befunde.push(`${variante}: Token steht in der Adresse`)
 
         for (const bereich of APP) {
           await seite.goto(`${appUrl}#/${bereich}`)
@@ -56,6 +80,8 @@ try {
           await pruefe(seite, `${variante} ${bereich}`)
           await seite.screenshot({ path: `bilder/${variante}-${bereich}.png` })
         }
+        await seite.locator('.ct-rolle').evaluate(r => { r.scrollTop = r.scrollHeight })
+        await seite.screenshot({ path: `bilder/${variante}-profil-ende.png` })
 
         const symbole = await seite.evaluate(async () => {
           const manifest = document.querySelector('link[rel="manifest"]').href
@@ -80,8 +106,8 @@ try {
         await seite.waitForTimeout(300) // Einblenden des Blatts
         await seite.screenshot({ path: `bilder/${variante}-muster-feld.png` })
         if (breite >= 900) {
-          const feld = await seite.locator('.ct-feld').boundingBox()
-          if (!feld || feld.x < breite / 2 || feld.y >= hoehe) befunde.push(`${variante}: Detailfeld steht nicht rechts daneben`)
+          const neben = await seite.locator('.ct-feld').boundingBox()
+          if (!neben || neben.x < breite / 2 || neben.y >= hoehe) befunde.push(`${variante}: Detailfeld steht nicht rechts daneben`)
         }
         await kontext.close()
       }

@@ -35,6 +35,7 @@ describe('Layout', () => {
   })
   it('Tippflächen mindestens 44 px', () => {
     expect(css).toMatch(/\.ct-code button \{[^}]*min-height: 44px/)
+    expect(css).toMatch(/\.ct-eingabe input \{[^}]*min-height: 48px;[^}]*font-size: 16px/)
   })
 })
 
