@@ -4,6 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Step } from '../../lib/learningPath'
+import { lokal } from '../../lib/lokal'
 import { visitLesson } from '../../lib/progress'
 import Icon from '../bausteine/Icon'
 import { AB_BREIT, useMedia } from '../shell/useMedia'
@@ -19,6 +20,7 @@ import './lernen.css'
 export default function Lernen({ app, bundle, route, gehe, schliesse }: PaketBereichProps) {
   const { progress: p, update } = app
   const breit = useMedia(AB_BREIT)
+  const weit = useMedia('(min-width: 1280px)')
   const pfad = useMemo(() => bauePfad(bundle, p), [bundle, p])
   const schritt = schrittAus(pfad, route.detail)
   // undefined: noch nichts angefasst, dann ist das Kapitel des nächsten Schritts offen.
@@ -87,6 +89,8 @@ export default function Lernen({ app, bundle, route, gehe, schliesse }: PaketBer
   )
 
   if (!breit) return <>{zurueck('Übersicht')}{inhalt}</>
+  // Am Mac braucht der Editor die Breite; die Schrittliste kommt erst dazu, wenn beides passt.
+  if (lokal && schritt.kind === 'exercise' && !weit) return <>{zurueck('Alle Kapitel')}{inhalt}</>
 
   return (
     <div className="ct-neben ct-lernen-neben">

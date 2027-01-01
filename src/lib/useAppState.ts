@@ -4,7 +4,9 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Bundle, Progress } from './types'
-import { clearToken, fetchBundle, getToken, loadCached, PaketFehler, setToken, tokenProblem } from './contentStore'
+import { clearToken, fetchBundle, getToken, loadCached, PaketFehler, pruefeToken, setToken, tokenProblem } from './contentStore'
+import { lokal } from './lokal'
+import { useAbgleich, type AbgleichAnsicht } from './useAbgleich'
 import { oeffneLernstand, type Aenderung, type Lernstand, type Sicherung, type SpeicherProblem } from './progressStore'
 
 export interface AppStatus {
@@ -32,6 +34,7 @@ export interface AppState {
   tokenEntfernen: () => void
   /** true, wenn die neueste Fassung jetzt da ist; sonst steht der Grund in status.paketFehler. */
   neuLaden: () => Promise<boolean>
+  abgleich: AbgleichAnsicht
   lernstand: Pick<Lernstand, 'erneutSpeichern' | 'exportText' | 'importiere' | 'liesSicherung' | 'loescheSicherung'>
 }
 
@@ -46,6 +49,8 @@ export function useAppState(): AppState {
   const [paketFehler, setPaketFehler] = useState<PaketFehler | null>(null)
   const [paketNurJetzt, setPaketNurJetzt] = useState(false)
   const [hatToken, setHatToken] = useState(() => getToken() !== null)
+  const [tokenNr, setTokenNr] = useState(1) // neues Token: Abgleich beginnt frisch
+  const abgleich = useAbgleich(lernstand, hatToken ? tokenNr : 0)
   const [dauerhaft, setDauerhaft] = useState<boolean | null>(null)
   const lauf = useRef(0) // nur der jüngste Abruf darf den Zustand ändern
 
@@ -73,8 +78,8 @@ export function useAppState(): AppState {
   const neuLaden = useCallback(async () => {
     const token = getToken()
     setHatToken(token !== null)
-    if (!token) return false
-    const fehler = await hole(token)
+    if (!token && !lokal) return false // der Mac braucht keins
+    const fehler = await hole(token ?? '')
     if (fehler instanceof PaketFehler) setPaketFehler(fehler)
     return fehler === null
   }, [hole])
@@ -95,9 +100,14 @@ export function useAppState(): AppState {
   const tokenEingeben = useCallback(async (token: string) => {
     const vorab = tokenProblem(token)
     if (vorab) return vorab
-    const fehler = await hole(token.replace(/\s+/g, ''), () => {
+    const sauber = token.replace(/\s+/g, '')
+    if (lokal) {
+      try { await pruefeToken(sauber) } catch (e) { return alsFehler(e).message }
+    }
+    const fehler = await hole(sauber, () => {
       try { setToken(token) } catch { return 'Der Speicher ist voll oder gesperrt. Das Token ließ sich nicht speichern.' }
       setHatToken(true)
+      setTokenNr(n => n + 1)
       return null
     })
     return fehler instanceof PaketFehler ? fehler.message : fehler
@@ -112,7 +122,7 @@ export function useAppState(): AppState {
   }, [])
 
   return {
-    bundle, progress, update: lernstand.update, tokenEingeben, tokenEntfernen, neuLaden, lernstand,
+    bundle, progress, update: lernstand.update, tokenEingeben, tokenEntfernen, neuLaden, abgleich, lernstand,
     status: {
       phase: bundle ? 'bereit' : gestartet ? 'einrichten' : 'laden',
       laedt, paketFehler, paketNurJetzt, hatToken, problem, sicherungen, dauerhaft,

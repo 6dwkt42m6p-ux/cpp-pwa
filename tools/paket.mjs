@@ -26,18 +26,30 @@ const KUENSTLICH = {
 }
 
 export const TOKEN = 'github_pat_KUENSTLICH'
-const paket = process.env.CPP_PAKET ? readFileSync(process.env.CPP_PAKET, 'utf8') : JSON.stringify(KUENSTLICH)
+export const paket = process.env.CPP_PAKET ? readFileSync(process.env.CPP_PAKET, 'utf8') : JSON.stringify(KUENSTLICH)
 const CORS = {
-  'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, if-none-match', 'access-control-expose-headers': 'ETag',
+  'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, if-none-match, content-type', 'access-control-allow-methods': 'GET, PUT', 'access-control-expose-headers': 'ETag',
 }
 
-/** Beantwortet jeden Abruf an die GitHub-API; ein anderes Token als TOKEN bekommt 401. `abrufe` sammelt Status, ETag und Adresse. */
-export async function stellePaketBereit(kontext, abrufe = []) {
+/** Beantwortet jeden Abruf an die GitHub-API; ein anderes Token als TOKEN bekommt 401. `abrufe` sammelt Status, ETag und Adresse
+ *  der Paketabrufe. Der Lernstand (progress.json) liegt je Aufruf in `fern`; mit `fern.nurLesen` lehnt das Schreiben ab wie ein Lese-Token. */
+export async function stellePaketBereit(kontext, abrufe = [], fern = {}) {
+  let nr = 0
   await kontext.route('https://api.github.com/**', route => {
     const anfrage = route.request()
     if (anfrage.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS })
     const kopf = anfrage.headers()
     const status = kopf.authorization !== `Bearer ${TOKEN}` ? 401 : 200
+    if (anfrage.url().endsWith('/progress.json')) {
+      const json = (s, x) => route.fulfill({ status: s, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(x) })
+      if (status !== 200) return json(status, {})
+      if (anfrage.method() === 'GET') return fern.content ? json(200, { encoding: 'base64', ...fern }) : json(404, {})
+      if (fern.nurLesen) return json(403, {})
+      const { content, sha } = anfrage.postDataJSON()
+      if (sha !== fern.sha) return json(409, {})
+      Object.assign(fern, { content, sha: `s${++nr}` })
+      return json(200, { content: { sha: fern.sha } })
+    }
     // Playwright kann kein 304 liefern; ob die App mit ETag nachfragt, steht in `etag`.
     abrufe.push({ status, etag: kopf['if-none-match'] ?? null, url: anfrage.url() })
     return route.fulfill({ status, headers: { ...CORS, etag: '"bild"', 'content-type': 'application/json' }, body: status === 200 ? paket : '' })

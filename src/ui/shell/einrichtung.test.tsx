@@ -1,7 +1,7 @@
 import { act } from 'react'
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { zeige, raeumeAuf, stubMedia, klick } from '../../test-hilfen'
-import { paket, stubAblage, antwort, TEST_TOKEN } from '../../lib/testdaten'
+import { paket, stubAblage, stubGithub, antwort, TEST_TOKEN } from '../../lib/testdaten'
 import { fetchBundle, getToken, setToken } from '../../lib/contentStore'
 import { PROGRESS_KEY, DEFEKT, VOR_IMPORT } from '../../lib/progressStore'
 import { completeLesson, emptyProgress } from '../../lib/progress'
@@ -11,7 +11,8 @@ const knopf = (el: Element, name: string) => [...el.querySelectorAll('button')].
 const haupt = (el: Element) => el.querySelector('main')!.textContent
 const auf = (bereich: string) => window.history.replaceState(null, '', `/#/${bereich}`)
 const stand = JSON.stringify(completeLesson(emptyProgress(), 'l_a1', new Date('2026-03-01T10:00:00Z')))
-let holen: ReturnType<typeof vi.fn>
+let holen: ReturnType<typeof vi.fn<() => Promise<Response>>>
+let github: ReturnType<typeof stubGithub>
 
 async function gibEin(el: Element, wert: string) {
   const feld = el.querySelector<HTMLInputElement>('input[type="text"]')!
@@ -32,7 +33,7 @@ beforeEach(() => {
   stubMedia(() => false)
   stubAblage()
   holen = vi.fn(async () => antwort(paket('fassung1'), 200, { etag: '"e1"' }))
-  vi.stubGlobal('fetch', holen)
+  github = stubGithub(() => holen())
 })
 afterEach(() => { raeumeAuf(); vi.restoreAllMocks() })
 
@@ -140,5 +141,58 @@ describe('Lernstand im Profil', () => {
     expect(Object.keys(localStorage).filter(k => k.startsWith(DEFEKT))).toHaveLength(1)
     await klick(knopf(el, 'Ja, löschen'))
     expect(Object.keys(localStorage).filter(k => k.startsWith(DEFEKT))).toHaveLength(0)
+  })
+})
+
+describe('Abgleich in der Oberfläche', () => {
+  it('ohne Token kein Abruf, aber der Weg dorthin', async () => {
+    auf('profil')
+    const el = await zeige(<App />)
+    expect(haupt(el)).toContain('Für den Abgleich mit anderen Geräten fehlt das Token')
+    expect(github.abrufe).toEqual([])
+  })
+  it('ein neues Token gleicht sofort ab: Stand von dort erscheint hier', async () => {
+    github.setze(stand)
+    const el = await zeige(<App />)
+    await gibEin(el, TEST_TOKEN)
+    await klick(el.querySelector('[aria-label="Profil"]')!)
+    expect(haupt(el)).toContain('1 Lektion abgeschlossen')
+    expect(haupt(el)).toContain('Alles abgeglichen.')
+    expect(github.abrufe).toEqual(['GET'])
+  })
+  it('Token nur lesend: Inhalte laden, Hinweis führt ins Profil, dort steht die Abhilfe', async () => {
+    setToken(TEST_TOKEN)
+    localStorage.setItem(PROGRESS_KEY, stand)
+    github.stoere = art => art === 'PUT' ? antwort('{}', 403) : undefined
+    const el = await zeige(<App />)
+    expect(haupt(el)).toContain('Übung A1')
+    expect(haupt(el)).toContain('wird gerade nicht abgeglichen')
+    await klick(knopf(el, 'Zum Profil'))
+    expect(haupt(el)).toContain('Read and write')
+    expect(haupt(el)).toContain('Änderungen ausstehend')
+    github.stoere = null
+    await klick(knopf(el, 'Jetzt abgleichen'))
+    expect(haupt(el)).toContain('Alles abgeglichen.')
+    expect(JSON.parse(github.datei!.text).lessons.l_a1.completed).toBe(true)
+  })
+  it('kein Netz ist außerhalb des Profils kein Hinweis', async () => {
+    setToken(TEST_TOKEN)
+    localStorage.setItem(PROGRESS_KEY, stand)
+    github.stoere = () => { throw new TypeError('x') }
+    const el = await zeige(<App />)
+    expect(haupt(el)).not.toContain('abgeglichen')
+  })
+  it('am Mac laufen beide Gegenstellen', async () => {
+    const meta = document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'cpp-lokal', content: 'geheim' }))
+    setToken(TEST_TOKEN)
+    localStorage.setItem(PROGRESS_KEY, stand)
+    holen.mockImplementation(async () => antwort('', 404))
+    auf('profil')
+    const el = await zeige(<App />)
+    meta.remove()
+    expect(haupt(el)).toContain('Datei auf diesem Mac')
+    expect(haupt(el)).toContain('Andere Geräte (GitHub)')
+    expect(el.textContent).not.toContain('geheim')
+    expect(github.abrufe).toEqual(['GET', 'PUT'])
   })
 })

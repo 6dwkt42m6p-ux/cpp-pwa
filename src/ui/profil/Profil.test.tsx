@@ -1,7 +1,7 @@
 import { act } from 'react'
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { zeige, raeumeAuf, stubMedia, klick } from '../../test-hilfen'
-import { paket, stubAblage, antwort, TEST_TOKEN } from '../../lib/testdaten'
+import { paket, stubAblage, stubGithub, antwort, TEST_TOKEN } from '../../lib/testdaten'
 import { setToken } from '../../lib/contentStore'
 import { PROGRESS_KEY } from '../../lib/progressStore'
 import type { Progress } from '../../lib/types'
@@ -24,7 +24,7 @@ function mitPaket() {
   ] })
   b.profiles.push({ ...b.profiles[0], id: 'p_b', label: 'Profil B', description: 'Zweites' })
   b.placement.push({ ...b.placement[0], id: 'q_a2', question: 'Zweite Frage?' })
-  vi.stubGlobal('fetch', vi.fn(async () => antwort(b)))
+  stubGithub(async () => antwort(b))
   setToken(TEST_TOKEN)
 }
 
@@ -38,7 +38,7 @@ afterEach(() => { raeumeAuf(); vi.restoreAllMocks() })
 describe('Profil ohne Paket', () => {
   it('lässt Schwerpunkt und Einstufung aus', async () => {
     const el = await zeige(<App />)
-    expect(titel(el)).toEqual(['Darstellung', 'Inhalte', 'Lernstand'])
+    expect(titel(el)).toEqual(['Darstellung', 'Inhalte', 'Abgleich', 'Lernstand'])
   })
 })
 
@@ -47,7 +47,7 @@ describe('Profil mit Paket', () => {
 
   it('speichert Schwerpunkt und Tellerrand-Anteil', async () => {
     const el = await zeige(<App />)
-    expect(titel(el)).toEqual(['Schwerpunkt', 'Einstufung', 'Darstellung', 'Inhalte', 'Lernstand'])
+    expect(titel(el)).toEqual(['Schwerpunkt', 'Einstufung', 'Darstellung', 'Inhalte', 'Abgleich', 'Lernstand'])
     await setze(el.querySelector('select')!, 'p_b')
     expect(gespeichert()!.settings.profile_id).toBe('p_b')
     expect(haupt(el)).toContain('Zweites')

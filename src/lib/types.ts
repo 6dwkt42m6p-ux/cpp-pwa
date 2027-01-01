@@ -17,7 +17,7 @@ export interface PlacementQuestion { id: string; topic: Topic; level: number; qu
 export interface Bundle { schema: 1; version: string; curriculum: Chapter[]; exercises: Exercise[]; cards: Card[]; cases: unknown[]
   profiles: Profile[]; placement: PlacementQuestion[]; concepts: { id: string; label: string }[] }
 
-// updatedAt: ISO-Zeit in UTC; macht Etappe 3 (Zusammenführen je Eintrag) ohne Formatwechsel möglich.
+// updatedAt: ISO-Zeit in UTC; danach führt merge.ts je Eintrag zusammen.
 export interface Progress { v: 1
   lessons: Record<string, { completed: boolean; last_accessed: string; updatedAt: string }>
   exercises: Record<string, { passed: boolean; marked: boolean; updatedAt: string }>   // marked = „Für den Mac vormerken“
@@ -27,6 +27,7 @@ export interface Progress { v: 1
   placement: { levels: Partial<Record<Topic, number>>; updatedAt: string } | null
   settings: { profile_id: string; tellerrand_pct: number; updatedAt: string }
   lastCompletedLesson: string | null
+  lastCompletedAt?: string                                                            // nur, wenn es vom updatedAt dieser Lektion abweicht
   openUnit: PackedUnit | null }                                                       // openUnit bleibt lokal
 export interface PackedUnit { unit_id: string; card_ids: string[]; lesson_id: string | null; lesson_reason: string | null
   exercise_id: string | null; signature: [string, ...unknown[]] }

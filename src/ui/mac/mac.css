@@ -1,0 +1,30 @@
+/* Nur Mac-Betrieb; wird mit dem Editor geladen. Farben nur aus ui.css. */
+.ct-editor { min-width: 0; flex: none; padding: 2px; }
+.ct-seite:has(.ct-uebung-mac) { max-width: 1400px; }
+.ct .ct-uebung-mac { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ct-uebung-spalte { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ct-uebung-editor { --ct-editor-min: min(280px, 34vh); }
+/* Ohne „Weiter“ bliebe eine leere Glasleiste haften, die das Ergebnis verdeckt. */
+.ct .ct-uebung-mac ~ .ct-lernen-fuss:not(:has(.ct-lernen-haupt)) {
+  position: static; padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+@media (min-width: 900px) {
+  .ct .ct-uebung-mac { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 14px; align-items: start; }
+}
+.ct-lauf-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.ct-lauf-knoepfe .ct-rueckfrage { flex: 1 1 100%; }
+.ct-ergebnis { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ct-ergebnis:empty { display: none; }
+.ct-block h3 { margin: 0; }
+.ct-block .ct-ausgabe { max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ct .ct-block-err h3 { color: var(--ct-schlecht); }
+.ct-block-err .ct-ausgabe { border-color: var(--ct-schlecht); }
+.ct-meldung { padding: 10px 14px; border-radius: var(--ct-r-innen); border: 2px solid var(--ct-line); font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ct .ct-meldung-gut { border-color: var(--ct-gut); color: var(--ct-gut); }
+.ct-meldung-warnung { border-color: var(--ct-acc); background: var(--ct-accbg); }
+.ct-vorgemerkt-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ct-vorgemerkt-liste button {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; min-height: 48px; padding: 9px 14px; border: 0; border-radius: var(--ct-r-innen);
+  background: var(--ct-soft); color: var(--ct-ink); cursor: pointer; text-align: left; font-size: 16px; font-weight: 600;
+}
+.ct-vorgemerkt-liste .ct-m { font-weight: 400; }
