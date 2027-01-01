@@ -42,7 +42,10 @@ export default function Lernen({ app, bundle, route, gehe, schliesse }: PaketBer
     update((x) => visitLesson(x, lektionId, now))
   }, [lektionId, update])
 
+  // Nur wer aus der Übersicht kam, kehrt über den Verlauf dorthin zurück; aus „Heute“ führte er sonst nach „Heute“.
+  const ausUebersicht = useRef(false)
   const oeffne = (s: Step) => {
+    if (!route.detail) ausUebersicht.current = true
     setGewaehlt(s.chapter_id)
     gehe({ bereich: 'lernen', detail: detailVon(s) }, Boolean(route.detail))
   }
@@ -58,8 +61,13 @@ export default function Lernen({ app, bundle, route, gehe, schliesse }: PaketBer
   const imKapitel = pfad.filter((s) => s.chapter_id === kapitel.id)
   const nummer = imKapitel.findIndex((s) => detailVon(s) === detailVon(schritt)) + 1
   const ab = { schritt, pfad, p, oeffne }
+  const zurUebersicht = () => {
+    setGewaehlt(kapitel.id)
+    if (ausUebersicht.current) schliesse('lernen')
+    else gehe({ bereich: 'lernen' }, true)
+  }
   const zurueck = (text: string) => (
-    <button type="button" className="ct-lernen-link ct-lernen-hoch" onClick={() => { setGewaehlt(kapitel.id); schliesse('lernen') }}>
+    <button type="button" className="ct-lernen-link ct-lernen-hoch" onClick={zurUebersicht}>
       <Icon name="links" size={18} />{text}
     </button>
   )

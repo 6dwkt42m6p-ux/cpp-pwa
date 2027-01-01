@@ -132,10 +132,18 @@ describe('Lektion', () => {
     expect(stand.progress.lessons.a.completed).toBe(false)
     expect(hat(el, 'Abschließen & weiter')).toBe(true)
   })
-  it('Zurück zur Übersicht läuft über schliesse', async () => {
-    const el = await oeffne('lesson:a')
+  it('aus der Übersicht geöffnet führt „Übersicht“ über den Verlauf zurück', async () => {
+    const el = await oeffne()
+    await drueck(el, 'Lektion öffnen')
     await drueck(el, 'Übersicht')
     expect(schliesse).toHaveBeenCalledWith('lernen')
+    expect(text(el)).toContain('Weiter lernen')
+  })
+  it('direkt geöffnet (etwa aus „Heute“) führt „Übersicht“ trotzdem zur Übersicht', async () => {
+    const el = await oeffne('lesson:a')
+    await drueck(el, 'Übersicht')
+    expect(schliesse).not.toHaveBeenCalled()
+    expect(stand.verlauf).toEqual(['- ersetzt'])
     expect(text(el)).toContain('Weiter lernen')
   })
 })

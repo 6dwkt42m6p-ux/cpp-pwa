@@ -15,7 +15,7 @@ import { Fuss, Kurz, Lerntext, Weiter } from './teile'
 
 type Abschnitt = 'erklaerung' | 'vergleich' | 'beispiel'
 
-const NVCC = 'CUDA-Code erfordert den NVCC-Compiler und eine CUDA-GPU. Gezeigt als Referenz.'
+const NVCC = 'CUDA-Code braucht den NVCC-Compiler und eine CUDA-fähige GPU. Gezeigt als Referenz.'
 const EMULATION = 'Läuft in CPU-Emulation — Konzepte & Korrektheit ja, echte Parallelität/Performance nein.'
 
 function PythonHinweis({ lektion }: { lektion: Lesson }) {
