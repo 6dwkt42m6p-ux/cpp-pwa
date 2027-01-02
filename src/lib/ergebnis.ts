@@ -1,5 +1,4 @@
 // Inhalt: Was nach einem Lauf angezeigt wird.
-// Regeln: Texte wie CppLearning/ui_common.show_outcome (Beispiele wie ui_learn._render_example).
 
 import type { RunAntwort, RunSprache } from './lokal'
 

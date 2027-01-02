@@ -1,4 +1,4 @@
-// Inhalt: Kapitelabschluss: Zahlen, Kernpunkte, Offenes und Sprung ins nächste Kapitel (wie ui_learn.py).
+// Inhalt: Kapitelabschluss: Zahlen, Kernpunkte, Offenes und Sprung ins nächste Kapitel.
 
 import { chapterStats, neighbours, type Step } from '../../lib/learningPath'
 import type { Chapter, Progress } from '../../lib/types'

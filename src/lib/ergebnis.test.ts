@@ -5,7 +5,7 @@ import type { RunAntwort } from './lokal'
 const antwort = (mehr: Partial<RunAntwort>): RunAntwort =>
   ({ stdout: '', stderr: '', art: 'ok', passed: null, feedback: '', expected: '', ...mehr })
 
-describe('ergebnis (Texte wie ui_common.show_outcome)', () => {
+describe('ergebnis', () => {
   it('Kompilierfehler, bei Python Syntaxfehler', () => {
     const a = antwort({ art: 'compile', stderr: 'E1', stdout: 'nie' })
     expect(ergebnis(a, 'cpp', true)).toEqual({ meldung: null, bloecke: [{ art: 'err', titel: 'Kompilierfehler:', text: 'E1' }] })

@@ -19,7 +19,7 @@ Allgemeine Regeln: `../CLAUDE.md`. Konzept und Plan liegen unter `docs/` im Proj
 - `src/ui/shell/` Rahmen (`App.tsx`, Route, `ui.css`), `src/ui/bausteine/` Karte, Knopf, Segment, Icon, Detailfeld, Kennzahl, Anteil, Code, Markdown.
 - `src/ui/{heute,lernen,interview,fortschritt,profil}/` je Bereich. Nur auf dem Gerät (localStorage): Uhr `lib/zeitlimit.ts`, Entwürfe `lib/faelle.ts`.
 - **Mac-Betrieb:** dieselbe gebaute App aus `../CppLearning/local_server.py`, erkannt an `<meta name="cpp-lokal">` (`lib/lokal.ts`; ohne Meta `lokal === null`).
-  Dann Inhalte ohne Token, Editor (CodeMirror) und Ausführen in Übung und Beispiel, „Vorgemerkt“ in „Heute“. Alles Mac-Eigene mit Gewicht liegt in `ui/mac/`
+  Dann Inhalte ohne Token, Editor (CodeMirror) und Ausführen in Übung, Musterlösung und Beispiel, „Vorgemerkt“ in „Heute“. Alles Mac-Eigene mit Gewicht liegt in `ui/mac/`
   und wird nur über `ui/mac/lazy.ts` geladen: Das Stück `mac-*` steht nicht im Offline-Paket (`vite.config.ts`, `npm run bilder` prüft es).
   STAR-Notizen gehen nur zwischen `ui/mac/Star.tsx` und `/api/star`, nie in localStorage, Prompt oder Lernstand.
 - **„Claude fragen“:** `lib/prompts.ts` füllt Vorlagen aus dem Paket (`prompts`), `bausteine/ClaudeFragen.tsx` kopiert sie. Keine Vorlagentexte im Code; Musterantwort und Lösung nie in den Prompt.

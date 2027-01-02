@@ -1,4 +1,4 @@
-// Inhalt: Bereich „Fortschritt“ (Vorlage: ui_progress.py): Gesamtstand, nächster Schritt, Kapitel, Skill-Matrix,
+// Inhalt: Bereich „Fortschritt“: Gesamtstand, nächster Schritt, Kapitel, Skill-Matrix,
 // Konzept-Checkliste, Nachschlagen.
 
 import type { Step } from '../../lib/learningPath'

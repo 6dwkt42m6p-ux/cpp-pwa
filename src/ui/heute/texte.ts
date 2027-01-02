@@ -1,4 +1,4 @@
-// Inhalt: Anzeigenamen der Themen und Gründe (wie ui_today.py).
+// Inhalt: Anzeigenamen der Themen und Gründe.
 
 import type { LessonReason } from '../../lib/planner'
 import type { Topic } from '../../lib/types'

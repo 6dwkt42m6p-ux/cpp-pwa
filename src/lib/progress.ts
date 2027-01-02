@@ -1,6 +1,6 @@
 // Inhalt: Lernstand als reine Funktionen; jede Änderung liefert ein neues Objekt, ohne Wirkung dasselbe.
 // Einstieg: emptyProgress, parseProgress; gespeichert wird in progressStore.ts.
-// Regeln: `now` ist ein Date, `today` ein lokales JJJJ-MM-TT. Vorlage der Semantik: database.py, ui_today.py.
+// Regeln: `now` ist ein Date, `today` ein lokales JJJJ-MM-TT.
 
 import type { PackedUnit, Progress, Topic } from './types'
 import { answerCard as kartenregel, DEFAULT_PROFILE_ID, DEFAULT_TELLERRAND_PCT, MAX_TELLERRAND_PCT, TOPICS } from './planner'
@@ -64,7 +64,7 @@ export function completeLesson(p: Progress, id: string, now: Date): Progress {
   return mitLetzter(neu, id, davor < t ? t : stempel(now, davor))
 }
 
-/** Haken zurücknehmen; lastCompletedLesson bleibt wie in der Vorlage stehen. */
+/** Haken zurücknehmen; lastCompletedLesson bleibt stehen. */
 export function reopenLesson(p: Progress, id: string, now: Date): Progress {
   if (!p.lessons[id]) return p
   const t = stempel(now, p.lessons[id].updatedAt)

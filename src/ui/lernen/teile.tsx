@@ -7,7 +7,7 @@ import Knopf from '../bausteine/Knopf'
 import Markdown from '../bausteine/Markdown'
 import { teileTabellen, type Stand } from './pfad'
 
-/** Aus Markdown nur `Code` und **fett**: `__global__` oder `int*` bleiben wörtlich (wie ui_theme.inline). */
+/** Aus Markdown nur `Code` und **fett**: `__global__` oder `int*` bleiben wörtlich. */
 export function Kurz({ text }: { text: string }) {
   return text.split(/`([^`]+)`/).map((teil, i) => i % 2
     ? <code key={i}>{teil}</code>

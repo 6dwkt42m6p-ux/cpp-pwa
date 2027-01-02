@@ -192,6 +192,14 @@ describe('Übung', () => {
     expect(hat(el, /vormerken/)).toBe(false)
     expect(hat(el, 'Weiter')).toBe(true)
   })
+  it('führt bei Übungen mit Zeitlimit in den Zeitmodus', async () => {
+    const bundle = lernpaket()
+    bundle.exercises[1].time_limit_min = 15
+    expect(hat(await oeffne('exercise:u1', { bundle }), /Zeitlimit/)).toBe(false)
+    const el = await oeffne('exercise:u2', { bundle })
+    await drueck(el, 'Mit Zeitlimit üben (15 min)')
+    expect(stand.verlauf[0]).toBe('zeit:u2')
+  })
 })
 
 describe('Kapitelabschluss', () => {

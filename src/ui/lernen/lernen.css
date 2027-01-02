@@ -80,6 +80,6 @@
 }
 .ct .ct-lernen-haupt { flex: 1; min-width: 0; line-height: 1.25; }
 @media (min-width: 900px) { .ct-lernen-fuss { bottom: calc(16px + env(safe-area-inset-bottom)); } }
-/* Drei Spalten sind schmal: dort umbrechen statt abschneiden (wie wrap_lines in der Vorlage). */
+/* Drei Spalten sind schmal: dort umbrechen statt abschneiden. */
 .ct-spalten pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .ct .ct-claude { align-self: flex-start; }

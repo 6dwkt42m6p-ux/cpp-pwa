@@ -1,6 +1,6 @@
-// Inhalt: Was es nur am Mac gibt: Übung schreiben und ausführen, Beispiel ändern, Liste „Vorgemerkt“, STAR-Geschichten (Star.tsx).
-// Einstieg: über lazy.ts (Arbeit, Beispiel, Vorgemerkt, Star).
-// Regeln: ohne geladene Entwürfe kein Editor (sonst überschriebe der Starter-Code den Entwurf); Texte wie ui_common.show_outcome.
+// Inhalt: Was es nur am Mac gibt: Übung schreiben und ausführen, Musterlösung ausführen, Beispiel ändern, Liste „Vorgemerkt“, STAR-Geschichten (Star.tsx).
+// Einstieg: über lazy.ts (Arbeit, Loesung, Beispiel, Vorgemerkt, Star).
+// Regeln: ohne geladene Entwürfe kein Editor (sonst überschriebe der Starter-Code den Entwurf).
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ergebnis } from '../../lib/ergebnis'
@@ -184,7 +184,18 @@ export function Arbeit({ uebung, lang, starter, update, onCode, onBestanden }: {
   )
 }
 
-/** Geänderte Beispiele bleiben bis zum Schließen der App, wie in der Vorlage nur für die Sitzung. */
+/** Musterlösung ausführen: bucht nichts und berührt den Entwurf nicht. */
+export function Loesung({ id, code, lang }: { id: string; code: string; lang: RunSprache }) {
+  const { laeuft, lauf, fehler, starte } = useLauf()
+  return (
+    <>
+      <Knopf zweit disabled={laeuft} onClick={() => void starte({ code, lang, exercise_id: id })}>Musterlösung ausführen</Knopf>
+      <Ausgabe lauf={lauf} fehler={fehler} laeuft={laeuft} code={code} lang={lang} uebung={false} />
+    </>
+  )
+}
+
+/** Geänderte Beispiele bleiben bis zum Schließen der App, nur für die Sitzung. */
 const beispiele = new Map<string, string>()
 
 export function Beispiel({ id, original, lang }: { id: string; original: string; lang: RunSprache }) {

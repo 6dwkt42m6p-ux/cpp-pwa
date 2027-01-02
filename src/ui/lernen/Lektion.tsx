@@ -1,5 +1,5 @@
 // Inhalt: Lektion mit den Abschnitten Erklärung, Vergleich und Beispiel (nur vorhandene) samt Fußleiste.
-// Regeln: wie CppLearning/ui_learn.py; am iPhone läuft kein Code, die Ausgabe kommt aus dem Paket. Am Mac änderbar (ui/mac).
+// Regeln: am iPhone läuft kein Code, die Ausgabe kommt aus dem Paket. Am Mac änderbar (ui/mac).
 
 import { Suspense, useState } from 'react'
 import { neighbours, nextStep, type Step } from '../../lib/learningPath'

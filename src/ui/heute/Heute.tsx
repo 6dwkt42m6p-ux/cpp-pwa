@@ -1,4 +1,4 @@
-// Inhalt: Bereich „Heute“: die Tageseinheit aus Karten, Lektion und Übung (Vorlage: ui_today.py).
+// Inhalt: Bereich „Heute“: die Tageseinheit aus Karten, Lektion und Übung.
 // Regeln: nie beim Rendern speichern; Bauen, Halten und Buchen liegen in lib/einheit.ts.
 
 import { Suspense, useEffect, type ReactNode } from 'react'

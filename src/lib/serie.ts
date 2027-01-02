@@ -1,4 +1,4 @@
-// Inhalt: Lernserie = Tage in Folge mit Aktivität (Vorlage: get_streak in database.py, dazu die Einheiten).
+// Inhalt: Lernserie = Tage in Folge mit Aktivität (Lektionen, Übungen, Karten, Einheiten).
 // Einstieg: serie.
 // Regeln: rein, `today` ist Parameter; Zeitpunkte zählen am lokalen Tag. Ohne Eintrag heute beginnt die Serie gestern.
 

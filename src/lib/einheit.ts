@@ -1,4 +1,4 @@
-// Inhalt: Tageseinheit halten, buchen und anzeigen helfen (Vorlage: _held_unit, settle_unit in ui_today.py).
+// Inhalt: Tageseinheit halten, buchen und anzeigen helfen.
 // Einstieg: halteEinheit (Bereich „Heute“), bucheFertige (überall), planeEinheit.
 // Regeln: rein; jede Funktion liefert ohne Wirkung denselben Lernstand zurück, sonst entstünden Speicherschleifen.
 

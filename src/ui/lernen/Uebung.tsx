@@ -14,7 +14,7 @@ import Karte from '../bausteine/Karte'
 import Knopf from '../bausteine/Knopf'
 import Rueckfrage from '../bausteine/Rueckfrage'
 import Segment from '../bausteine/Segment'
-import { MacArbeit } from '../mac/lazy'
+import { MacArbeit, MacLoesung } from '../mac/lazy'
 import { Fuss, Lerntext, Weiter } from './teile'
 import { schrittStand } from './pfad'
 
@@ -29,10 +29,10 @@ function gemerkteSprache(): Sprache {
 
 interface Props {
   uebung: Exercise; kapitel: string; schritt: Step; pfad: readonly Step[]; p: Progress
-  update: AppState['update']; oeffne: (s: Step) => void; prompts?: Prompts
+  update: AppState['update']; oeffne: (s: Step) => void; mitZeit: () => void; prompts?: Prompts
 }
 
-export default function Uebung({ uebung, kapitel, schritt, pfad, p, update, oeffne, prompts }: Props) {
+export default function Uebung({ uebung, kapitel, schritt, pfad, p, update, oeffne, mitZeit, prompts }: Props) {
   const [wahl, setWahl] = useState(gemerkteSprache)
   const [tipps, setTipps] = useState(0)
   const [loesung, setLoesung] = useState(false)
@@ -68,6 +68,9 @@ export default function Uebung({ uebung, kapitel, schritt, pfad, p, update, oeff
         <p className="ct-notiz">Läuft in CPU-Emulation — Konzepte & Korrektheit ja, echte Parallelität/Performance nein.</p>
       )}
       {!lokal && <p className="ct-notiz">Schreiben und Ausführen geht am Mac.</p>}
+      {uebung.time_limit_min && (
+        <button type="button" className="ct-lernen-link" onClick={mitZeit}>Mit Zeitlimit üben ({uebung.time_limit_min} min)</button>
+      )}
     </Karte>
   )
   const sprachwahl = uebung.python && (
@@ -93,7 +96,14 @@ export default function Uebung({ uebung, kapitel, schritt, pfad, p, update, oeff
       )}
       <Karte titel="Lösung">
         {loesung || stand === 'fertig'
-          ? <Code code={variante.solution} sprache={sprache} />
+          ? <>
+              <Code code={variante.solution} sprache={sprache} />
+              {lokal && (
+                <Suspense fallback={null}>
+                  <MacLoesung key={sprache} id={uebung.id} code={variante.solution} lang={sprache} />
+                </Suspense>
+              )}
+            </>
           : <Rueckfrage text="Lösung anzeigen" frage="Erst selbst überlegen lohnt sich. Lösung trotzdem zeigen?"
               ja="Lösung zeigen" onJa={() => setLoesung(true)} />}
       </Karte>
